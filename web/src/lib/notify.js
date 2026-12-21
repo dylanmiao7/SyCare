@@ -37,18 +37,37 @@ export async function requestNotifications() {
   return result
 }
 
+// 等 service worker 真正启动好。刚注册时还没启动，直接发通知会失败
+async function readyRegistration() {
+  if (!('serviceWorker' in navigator)) return null
+  if (!(await navigator.serviceWorker.getRegistration(SW_URL))) await registerServiceWorker()
+  const timeout = new Promise((resolve) => setTimeout(() => resolve(null), 4000))
+  return Promise.race([navigator.serviceWorker.ready, timeout])
+}
+
+// 返回 { ok, error }，方便照护模式里显示"发出去了没有"
 export async function showNotification({ title, body, key }) {
-  if (notificationStatus() !== 'granted') return false
-  const registration = (await navigator.serviceWorker.getRegistration(SW_URL)) || (await registerServiceWorker())
-  if (!registration) return false
-  await registration.showNotification(`小安提醒：${title}`, {
+  if (notificationStatus() !== 'granted') return { ok: false, error: '还没有允许通知' }
+  const options = {
     body,
     tag: key,
     icon: `${import.meta.env.BASE_URL}icon-192.png`,
     badge: `${import.meta.env.BASE_URL}icon-192.png`,
     data: { key },
-  })
-  return true
+  }
+  try {
+    const registration = await readyRegistration()
+    if (registration) {
+      await registration.showNotification(`小安提醒：${title}`, options)
+      return { ok: true }
+    }
+    // 电脑浏览器没有 service worker 时，直接用网页通知
+    new Notification(`小安提醒：${title}`, options)
+    return { ok: true }
+  } catch (error) {
+    console.warn('通知没有发出去：', error)
+    return { ok: false, error: error.message }
+  }
 }
 
 // 点了通知以后，service worker 会叫网页打开"问小安"

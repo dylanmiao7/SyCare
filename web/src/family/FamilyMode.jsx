@@ -124,7 +124,9 @@ function Settings(props) {
 
 // 小安主动提醒：哪些开、一天最多几条、夜里几点不打扰
 function ReminderSettings({ reminderSettings: settings, onReminderSettingsChange: onChange, reminderLog, reminderPreview, notifyStatus, onEnableNotifications, onTestNotification }) {
+  const [testResult, setTestResult] = useState(null)
   if (!settings) return null
+  const runTest = async () => { setTestResult({ pending: true }); setTestResult(await onTestNotification()) }
   const dueKeys = new Set(reminderPreview.map((item) => item.key))
   const sentKeys = new Set(reminderLog.map((item) => item.key))
   const toggle = (key) => onChange({ ...settings, enabled: { ...settings.enabled, [key]: settings.enabled[key] === false } })
@@ -142,7 +144,15 @@ function ReminderSettings({ reminderSettings: settings, onReminderSettingsChange
       <div className="notify-status">
         <span>{statusText}</span>
         {notifyStatus === 'default' && <button className="button button-soft" onClick={onEnableNotifications}>允许通知</button>}
-        {notifyStatus === 'granted' && <button className="button button-soft" onClick={onTestNotification}>发一条试试</button>}
+        {notifyStatus === 'granted' && <button className="button button-soft" onClick={runTest} disabled={testResult?.pending}>发一条试试</button>}
+        {testResult?.ok && (
+          <p className="notify-help">已经发出。没看到的话，多半是系统把这个浏览器的通知关了：
+            <br />· Mac：系统设置 → 通知 → 找到这个浏览器（如 Google Chrome）→ 打开"允许通知"，并关掉"专注模式/勿扰"
+            <br />· Windows：设置 → 系统 → 通知，打开这个浏览器，关掉"勿扰"
+            <br />· 安卓：手机设置 → 应用 → Chrome → 通知，打开
+            <br />· 苹果手机：要从桌面图标打开，再到 设置 → 通知 → SyCare 打开</p>
+        )}
+        {testResult && !testResult.ok && !testResult.pending && <p className="notify-help error">没有发出去：{testResult.error}</p>}
       </div>
       <ul className="reminder-list">
         {REMINDER_TYPES.map((type) => {

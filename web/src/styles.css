@@ -551,3 +551,5 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .reminder-limits select, .reminder-limits input { min-height: 36px; padding: 4px 8px; border: 1px solid #dfe8e0; border-radius: 10px; background: #fff; font-size: 14px; }
 .reminder-log, .reminder-note { margin: 10px 0 0; color: #8d9990; font-size: 12px; line-height: 1.6; }
 .reminder-log { color: #1f7652; }
+.notify-help { margin: 0; color: #56635a; font-size: 12.5px; line-height: 1.7; }
+.notify-help.error { color: #a33a2c; }

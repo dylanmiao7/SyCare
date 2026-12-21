@@ -143,8 +143,9 @@ function App() {
     return result
   }
 
+  // tag 每次不同，免得系统把同一条"试一下"合并掉不再弹出
   function testNotification() {
-    showNotification({ title: '试一下', body: '提醒已经打开了。以后有需要的时候，小安会这样提醒您。', key: 'test' })
+    return showNotification({ title: '试一下', body: '提醒已经打开了。以后有需要的时候，小安会这样提醒您。', key: `test-${Date.now()}` })
   }
 
   function changeReminderSettings(next) {

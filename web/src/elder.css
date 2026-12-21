@@ -177,3 +177,22 @@
 .reminder-banner span { color: var(--elder-green); font-size: 17px; font-weight: 600; }
 .notify-card p { margin: 0 0 14px; color: var(--elder-muted); font-size: 18px; }
 .notify-card .elder-primary { width: 100%; }
+
+/* 小安的回答：语音条，下面可以转文字 */
+.voice-bar { display: flex; align-items: center; gap: 12px; min-width: 150px; max-width: 100%; min-height: 54px; padding: 0 16px; border: 0; border-radius: 14px; background: var(--elder-green-soft); color: var(--elder-green); font-size: 20px; font-weight: 700; }
+.voice-icon { display: grid; place-items: center; flex: 0 0 auto; width: 34px; height: 34px; border-radius: 50%; background: var(--elder-green); color: #fff; font-size: 15px; }
+.voice-waves { display: flex; flex: 1; align-items: center; gap: 4px; height: 26px; }
+.voice-waves i { width: 4px; height: 40%; border-radius: 2px; background: currentColor; opacity: .55; }
+.voice-waves i:nth-child(2), .voice-waves i:nth-child(4) { height: 75%; }
+.voice-waves i:nth-child(3) { height: 100%; }
+.voice-bar.playing .voice-waves i { animation: voice-wave .9s ease-in-out infinite; opacity: 1; }
+.voice-bar.playing .voice-waves i:nth-child(2) { animation-delay: .15s; }
+.voice-bar.playing .voice-waves i:nth-child(3) { animation-delay: .3s; }
+.voice-bar.playing .voice-waves i:nth-child(4) { animation-delay: .45s; }
+.voice-bar.playing .voice-waves i:nth-child(5) { animation-delay: .6s; }
+@keyframes voice-wave { 50% { height: 20%; } }
+.voice-seconds { flex: 0 0 auto; font-size: 17px; font-weight: 600; }
+.voice-text { margin-top: 10px !important; }
+.to-text { display: block; margin-top: 8px; padding: 4px 0; border: 0; background: none; color: var(--elder-green); font-size: 16px; text-decoration: underline; }
+.chat-bubble:has(.voice-bar) { min-width: 62%; }
+@media (prefers-reduced-motion: reduce) { .voice-bar.playing .voice-waves i { animation: none; } }

@@ -18,14 +18,19 @@ const VOICE_ERRORS = {
   network: '语音暂时连不上，您可以打字告诉我。',
 }
 
-function speak(text) {
+function speak(text, onEnd) {
   if (!window.speechSynthesis) return
   window.speechSynthesis.cancel()
   const utterance = new SpeechSynthesisUtterance(text)
   utterance.lang = 'zh-CN'
   utterance.rate = 0.9
+  utterance.onend = onEnd
+  utterance.onerror = onEnd
   window.speechSynthesis.speak(utterance)
 }
+
+// 语音条上显示的秒数：按每秒大约 4 个字估算
+const voiceSeconds = (text) => Math.max(1, Math.ceil((text || '').length / 4))
 
 let messageId = 0
 const aiMessage = (text, extra = {}) => ({ id: ++messageId, from: 'ai', text, ...extra })
@@ -41,6 +46,9 @@ export default function ElderChat({ hidden, patient, context, opening, reminder,
   const [typing, setTyping] = useState(() => !speechRecognition())
   const [autoSpeak, setAutoSpeak] = useState(getAutoSpeak)
   const [pendingRecord, setPendingRecord] = useState(null)
+  // 小安的回答默认是语音条，点"转文字"才显示文字
+  const [playingId, setPlayingId] = useState(null)
+  const [textShown, setTextShown] = useState(() => new Set())
   const [photo, setPhoto] = useState(null)
   const fileInput = useRef(null)
   const listEnd = useRef(null)
@@ -63,7 +71,7 @@ export default function ElderChat({ hidden, patient, context, opening, reminder,
     const last = messages.at(-1)
     if (!last || last.from !== 'ai' || last.id === lastSpoken.current) return
     lastSpoken.current = last.id
-    if (autoSpeak && !hidden && last.text) speak(last.text)
+    if (autoSpeak && !hidden && last.text) play(last)
   }, [messages, autoSpeak, hidden])
 
   // 切到别的页面就停下来，不在背后说话或听
@@ -71,7 +79,28 @@ export default function ElderChat({ hidden, patient, context, opening, reminder,
     if (!hidden) return
     recognition.current?.abort()
     window.speechSynthesis?.cancel()
+    setPlayingId(null)
   }, [hidden])
+
+  function play(message) {
+    setPlayingId(message.id)
+    speak(message.text, () => setPlayingId((current) => (current === message.id ? null : current)))
+  }
+
+  function togglePlay(message) {
+    unlockSpeech()
+    if (playingId === message.id) {
+      window.speechSynthesis?.cancel()
+      setPlayingId(null)
+    } else play(message)
+  }
+
+  const toggleText = (id) => setTextShown((current) => {
+    const next = new Set(current)
+    if (next.has(id)) next.delete(id)
+    else next.add(id)
+    return next
+  })
 
   const add = (...items) => setMessages((current) => [...current, ...items])
 
@@ -348,7 +377,33 @@ export default function ElderChat({ hidden, patient, context, opening, reminder,
             {message.from === 'ai' && <AssistantAvatar size={40} />}
             <div className={`chat-bubble ${message.tone || ''}`}>
               {message.proactive && <small className="chat-proactive">小安主动提醒</small>}
-              {message.image ? <img src={message.image} alt="拍下的病历" className="chat-image" /> : <p>{message.text}</p>}
+              {(() => {
+                if (message.image) return <img src={message.image} alt="拍下的病历" className="chat-image" />
+                // 紧急情况（比如要打 120）一定同时显示文字
+                const voice = message.from === 'ai' && window.speechSynthesis && message.text
+                if (!voice) return <p>{message.text}</p>
+                const showText = message.tone === 'urgent' || textShown.has(message.id)
+                const seconds = voiceSeconds(message.text)
+                const playing = playingId === message.id
+                return (
+                  <>
+                    <button
+                      className={`voice-bar ${playing ? 'playing' : ''}`}
+                      style={{ width: `${Math.min(100, 46 + seconds * 2)}%` }}
+                      onClick={() => togglePlay(message)}
+                      aria-label={playing ? '停止播放' : `播放语音，${seconds} 秒`}
+                    >
+                      <span className="voice-icon" aria-hidden="true">{playing ? '■' : '▶'}</span>
+                      <span className="voice-waves" aria-hidden="true"><i /><i /><i /><i /><i /></span>
+                      <span className="voice-seconds">{seconds}″</span>
+                    </button>
+                    {showText && <p className="voice-text">{message.text}</p>}
+                    {message.tone !== 'urgent' && (
+                      <button className="to-text" onClick={() => toggleText(message.id)}>{showText ? '收起文字' : '转文字'}</button>
+                    )}
+                  </>
+                )
+              })()}
               {message.sources?.length > 0 && <small className="chat-sources">依据：{message.sources.slice(0, 7).join('、')}的记录</small>}
               {message.datePicker && !message.done && (
                 <input
@@ -365,7 +420,6 @@ export default function ElderChat({ hidden, patient, context, opening, reminder,
                   ))}
                 </div>
               )}
-              {message.from === 'ai' && window.speechSynthesis && <button className="speak-button" onClick={() => speak(message.text)}>🔊 再读一遍</button>}
             </div>
           </div>
         ))}
