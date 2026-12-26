@@ -3,6 +3,8 @@ import { promisify } from 'node:util'
 import { handleRecords } from './api.js'
 import { smsReady, verifyPhone } from './phone.js'
 
+// Configuring the SMS provider alone must never launch public registration.
+const publicSms = () => process.env.PUBLIC_SMS_SIGNUP === 'true' && smsReady()
 const hash = (value) => createHash('sha256').update(value).digest('hex')
 const derive = (password, salt) =>
   promisify(scrypt)(password, salt, 64, { N: 32768, r: 8, p: 3, maxmem: 67108864 })
@@ -53,7 +55,7 @@ async function route(b, q, token, ip) {
     return withCookie('', 0)
   }
   if (a === 'home') {
-    if (!me) return json({ sms: smsReady() })
+    if (!me) return json({ sms: publicSms() })
     const patients = await q(
       'select p.*,m.role from family.members m join family.patients p using(patient_id) where account=$1 order by joined',
       [me.id],
@@ -64,32 +66,47 @@ async function route(b, q, token, ip) {
       patients,
     })
   }
-  if (['login', 'register', 'sendSms', 'sms', 'bind', 'join'].includes(a)) {
+  if (a === 'register') fail('当前仅限受邀用户激活账号，请刷新页面。', 410)
+  if (['login', 'activate', 'sendSms', 'sms', 'bind', 'join'].includes(a)) {
     await limit(q, 'ip:' + ip, 50, 600)
-    if (a === 'login' || a === 'register') {
+    if (a === 'login' || a === 'activate') {
       const name = clean(b.name, 32).toLowerCase()
       if (!/^[a-z][a-z0-9_-]{3,31}$/.test(name))
         fail('账号需以字母开头，可用字母、数字、短横线和下划线，共 4–32 位。')
       if (typeof b.password !== 'string' || b.password.length < 10 || b.password.length > 128)
         fail('密码长度应为 10–128 位。')
-      await limit(q, 'login:' + name, 10, 600)
-      const [user] = await q('select id,password from family.accounts where login=$1', [name])
-      const salt = user?.password.split(':')[0] || randomBytes(16).toString('hex')
-      const key = await derive(b.password, salt)
       if (a === 'login') {
+        await limit(q, 'login:' + name, 10, 600)
+        const [user] = await q('select id,password from family.accounts where login=$1', [name])
+        const salt = user?.password.split(':')[0] || randomBytes(16).toString('hex')
+        const key = await derive(b.password, salt)
         if (!user || !timingSafeEqual(key, Buffer.from(user.password.split(':')[1], 'hex')))
           fail('账号或密码不正确。')
         return session(user.id)
       }
+      if (me) fail('请先退出当前账号，再使用激活卡。')
+      const code = clean(b.activation, 40).replace(/[\s-]/g, '').toUpperCase()
+      // Lock until the account, grant redemption and session commit together.
+      const [grant] = await q(
+        'select label from family.activations where token_hash=$1 and expires>now() and account is null for update',
+        [hash(code)],
+      )
+      if (!grant) fail('激活码无效、已使用或已过期。已经激活过请直接登录。')
+      const salt = randomBytes(16).toString('hex')
+      const key = await derive(b.password, salt)
       const [created] = await q(
         'insert into family.accounts(login,password) values($1,$2) on conflict do nothing returning id',
         [name, salt + ':' + key.toString('hex')],
       )
       if (!created) fail('这个账号已被使用，请登录或换一个账号。')
+      await q('update family.activations set token_hash=null,account=$1 where label=$2', [
+        created.id,
+        grant.label,
+      ])
       return session(created.id)
     }
     if (a === 'sms' || a === 'sendSms') {
-      if (!smsReady()) fail('短信认证尚未开通。', 503)
+      if (!publicSms()) fail('手机号注册与登录尚未开放。', 503)
       const phone = clean(b.phone, 11)
       if (!/^1[3-9]\d{9}$/.test(phone)) fail('请填写中国大陆 11 位手机号。')
       if (a === 'sendSms') {

@@ -53,3 +53,12 @@ create table if not exists family.settings (
 create table if not exists family.limits (
  bucket text primary key, count int not null, expires timestamptz not null
 );
+
+-- One-time enrolment grants. Only a hash is stored until redemption.
+create table if not exists family.activations (
+  label text primary key,
+  token_hash text unique,
+  expires timestamptz not null,
+  account uuid unique references family.accounts,
+  check ((account is null) = (token_hash is not null))
+);

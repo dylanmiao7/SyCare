@@ -10,10 +10,11 @@ import './account.css'
 
 const link = new URLSearchParams(__LOCAL_DEMO__ ? '' : location.hash.slice(1))
 const incoming = link.get('bind') || link.get('join') || ''
-if (incoming) history.replaceState(null, '', location.pathname)
+const activation = link.get('activate') || ''
+if (incoming || activation) history.replaceState(null, '', location.pathname)
 const titles = {
   login: '欢迎回来',
-  register: '注册家属账号',
+  activate: '首次激活账号',
   sms: '手机号登录',
   bind: '绑定长辈设备',
   join: '加入家庭',
@@ -41,7 +42,7 @@ export default function Account() {
   const [sent, setSent] = useState(0)
   const [copied, setCopied] = useState(false)
   const signed = !!user.name
-  const auth = ['login', 'register', 'sms'].includes(page)
+  const auth = ['login', 'activate', 'sms'].includes(page)
 
   function go(next) {
     setError('')
@@ -75,6 +76,12 @@ export default function Account() {
     const data = await call('home')
     setUser(data)
     if (data.elder && data.patients.length) return open(data.patients[0])
+    if (initial && activation && !data.name) return go('activate')
+    if (initial && activation && data.name) {
+      go('home')
+      setError('请先退出当前账号，再打开自己的激活卡。')
+      return
+    }
     if (initial && link.get('bind') && !data.name) return go('bind')
     if (initial && link.get('bind') && data.name) {
       go('home')
@@ -139,6 +146,10 @@ export default function Account() {
     e.preventDefault()
     const fields = Object.fromEntries(new FormData(e.currentTarget))
     run(async () => {
+      if (page === 'activate') {
+        if (fields.password !== fields.confirm) throw Error('两次密码不一致，请再确认一次。')
+        delete fields.confirm
+      }
       if (page === 'create') {
         await call(page, { ...fields, age: Number(fields.age) })
       } else if (page === 'bind' || page === 'join') {
@@ -197,7 +208,7 @@ export default function Account() {
           {page === 'loading' && !busy && <button onClick={() => run(() => home(true))}>重新连接</button>}
           {auth && (
             <>
-              {joinAfter && <p>已收到家庭邀请，请先登录或注册。</p>}
+              {joinAfter && <p>已收到家庭邀请，请先登录。家属邀请码仅用于加入家庭。</p>}
               <form onSubmit={submit} key={page}>
                 {page === 'sms' ? (
                   <>
@@ -240,8 +251,24 @@ export default function Account() {
                   </>
                 ) : (
                   <>
+                    {page === 'activate' && (
+                      <>
+                        <small>每张激活卡只能使用一次。请设置自己的账号名和密码，激活后用账号登录。</small>
+                        <label>
+                          专属激活码
+                          <input
+                            name="activation"
+                            required
+                            defaultValue={activation}
+                            maxLength={40}
+                            autoComplete="off"
+                            placeholder="填写卡片上的激活码"
+                          />
+                        </label>
+                      </>
+                    )}
                     <label>
-                      家属账号
+                      {page === 'activate' ? '设置账号名' : '家属账号'}
                       <input
                         name="name"
                         autoComplete="username"
@@ -263,14 +290,30 @@ export default function Account() {
                         placeholder="至少 10 位"
                       />
                     </label>
-                    {page === 'register' && <small>请保存好账号和密码，目前暂不支持自助找回。</small>}
+                    {page === 'activate' && (
+                      <>
+                        <label>
+                          确认密码
+                          <input
+                            name="confirm"
+                            type="password"
+                            autoComplete="new-password"
+                            required
+                            minLength={10}
+                            maxLength={128}
+                            placeholder="再输入一次密码"
+                          />
+                        </label>
+                        <small>请保存好账号和密码，目前暂不支持自助找回。</small>
+                      </>
+                    )}
                   </>
                 )}
                 <button className="primary">
                   {busy
                     ? '请稍候…'
-                    : page === 'register'
-                      ? '注册并登录'
+                    : page === 'activate'
+                      ? '激活并登录'
                       : page === 'sms'
                         ? '验证并登录'
                         : '登录'}
@@ -278,7 +321,7 @@ export default function Account() {
               </form>
               <div className="choices">
                 {page !== 'login' && <button onClick={() => go('login')}>账号登录</button>}
-                {page !== 'register' && <button onClick={() => go('register')}>注册新账号</button>}
+                {page !== 'activate' && <button onClick={() => go('activate')}>有激活卡？首次激活</button>}
                 {user.sms && page !== 'sms' && <button onClick={() => go('sms')}>手机验证码登录</button>}
               </div>
               <button
