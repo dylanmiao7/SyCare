@@ -4,8 +4,9 @@ import { ASSISTANT_NAME, SAFETY_TEXT, describeFields, interpret, safetyAfterSave
 import { hasBloodPressure, localDate, monthDay } from '../lib/format'
 import { compressImage } from '../lib/records'
 import { askAI } from '../lib/ai'
-import { ChevronLeft, MessageCircle, Keyboard, Mic, Play, Square, Send, Volume2 } from 'lucide-react'
+import { Mic, Plus, Square, Send, Volume2 } from 'lucide-react'
 import Shortcuts from './Shortcuts'
+import Sheet from './Sheet'
 import { canRead, greetings, speak, stopVoice } from '../lib/voice'
 
 const PHOTO_TYPES = ['门诊病历', '处方', '检查报告']
@@ -13,7 +14,7 @@ const PHOTO_TYPES = ['门诊病历', '处方', '检查报告']
 const speechRecognition = () => window.SpeechRecognition || window.webkitSpeechRecognition || null
 
 const VOICE_ERRORS = {
-  'no-speech': '我没听到声音，请再点一下，靠近手机说。',
+  'no-speech': '我没听清，您再说一遍好吗？',
   'audio-capture': '手机的麦克风好像用不了，您可以打字告诉我。',
   'not-allowed': '麦克风还没有打开。请在浏览器设置里允许使用麦克风，或者打字告诉我。',
   'service-not-allowed': '这个浏览器不能用语音，您可以打字告诉我。',
@@ -25,19 +26,18 @@ const aiMessage = (text, extra = {}) => ({ id: ++messageId, from: 'ai', text, ..
 const myMessage = (text, extra = {}) => ({ id: ++messageId, from: 'me', text, ...extra })
 
 export default function ElderChat({ ref, autoSpeak, speech, hidden, patient, context, opening, reminder, smsEnabled, onSaveEntry, onMedsTaken, onSavePhoto, onAddDoctorQuestion, onChatted }) {
-  const [messages, setMessages] = useState(() => [aiMessage(opening.text)])
+  const intro = opening.urgent ? opening.text : greetings[opening.topic] || (opening.topic === 'medicine' ? greetings.chat : opening.bubble)
+  const [messages, setMessages] = useState(() => [aiMessage(intro, { tone: opening.urgent ? 'urgent' : '' })])
   const [input, setInput] = useState('')
   const [busy, setBusy] = useState(false)
   const [thinking, setThinking] = useState(false)
   const [listening, setListening] = useState(false)
   const [heard, setHeard] = useState('')
-  const [typing, setTyping] = useState(() => !speechRecognition())
+  const [more, setMore] = useState(false)
   const textInput = useRef(null)
   const [pendingRecord, setPendingRecord] = useState(null)
-  // 默认同时显示文字和语音，文字可以收起。
   const [voiceFailed, setVoiceFailed] = useState(false)
   const [playingId, setPlayingId] = useState(null)
-  const [collapsed, setCollapsed] = useState(() => new Set())
   const [photo, setPhoto] = useState(null)
   const fileInput = useRef(null)
   const listEnd = useRef(null)
@@ -46,40 +46,38 @@ export default function ElderChat({ ref, autoSpeak, speech, hidden, patient, con
   const lastSpoken = useRef(messages[0]?.id)
   const sendRef = useRef(null)
 
-  const [showWelcome, setShowWelcome] = useState(false)
   const hasChat = messages.slice(1).some(message => !message.proactive || message.tone)
-  const welcome = showWelcome || !hasChat
   const topic = context.items.find(item => item.kind === 'bp' || !item.custom)?.label || '睡眠'
-  const medicine = opening.topic === 'medicine'
-  const latest = messages.at(-1)
-  const useReminder = latest.proactive && !hasChat && !context.todayRow && !opening.urgent &&
-    !context.slots.some(slot => slot.taken) && !context.measurements.some(row => row.record_date === localDate())
-  const intro = useReminder ? latest.text : opening.urgent ? opening.text :
-    medicine ? greetings.chat : greetings[opening.topic] || opening.bubble
-  const greetingVoice = { id: useReminder ? latest.id : messages[0].id, text: intro }
   const locked = busy || thinking || listening
 
   useEffect(() => {
-    if (!hidden && !welcome) {
+    if (!hidden) {
       const log = listEnd.current?.parentElement
       if (log) log.scrollTop = log.scrollHeight
     }
-  }, [messages, hidden, welcome, thinking, busy])
+  }, [messages, hidden, thinking, busy, listening])
 
   useEffect(() => {
     if (!autoSpeak) setPlayingId(null)
   }, [autoSpeak])
 
+  function cancelListening() {
+    const current = recognition.current
+    recognition.current = null
+    current?.abort()
+    setListening(false)
+    setHeard('')
+  }
+
   function typeMessage(prefix = '') {
-    recognition.current?.abort()
+    cancelListening()
     if (prefix) setInput(prefix)
-    setTyping(true)
     requestAnimationFrame(() => textInput.current?.focus())
   }
 
   useEffect(() => {
     const pause = () => {
-      recognition.current?.abort()
+      cancelListening()
       stopVoice()
     }
     const onVisibility = () => { if (document.hidden) pause() }
@@ -98,7 +96,7 @@ export default function ElderChat({ ref, autoSpeak, speech, hidden, patient, con
     if (!last || last.from !== 'ai' || last.id === lastSpoken.current) return
     lastSpoken.current = last.id
     if (autoSpeak && !hidden && !document.hidden && last.text && !listening && !document.querySelector('dialog[open]')) {
-      if (welcome && last.proactive && !speechUnlocked.current) return
+      if (last.proactive && !speechUnlocked.current) return
       play(last)
     }
   }, [messages, autoSpeak, hidden])
@@ -106,7 +104,7 @@ export default function ElderChat({ ref, autoSpeak, speech, hidden, patient, con
   // 切到别的页面就停下来，不在背后说话或听
   useEffect(() => {
     if (!hidden) return
-    recognition.current?.abort()
+    cancelListening()
     stopVoice()
     setPlayingId(null)
   }, [hidden])
@@ -129,23 +127,15 @@ export default function ElderChat({ ref, autoSpeak, speech, hidden, patient, con
     } else play(message)
   }
 
-  const toggleText = (id) => setCollapsed((current) => {
-    const next = new Set(current)
-    if (next.has(id)) next.delete(id)
-    else next.add(id)
-    return next
-  })
-
   const add = (...items) => {
-    setShowWelcome(false)
     setMessages(current => [...current, ...items])
   }
 
   // 在“今天”填写后同步开场白，已经开始的对话保留原文。
   useEffect(() => {
-    if (hasChat || messages[0].text === opening.text) return
-    setMessages(current => [{ ...current[0], text: opening.text }, ...current.slice(1)])
-  }, [opening.text, hasChat, messages])
+    if (hasChat || messages[0].text === intro) return
+    setMessages(current => [{ ...current[0], text: intro, tone: opening.urgent ? 'urgent' : '' }, ...current.slice(1)])
+  }, [intro, opening.urgent, hasChat, messages])
 
   // 小安主动说的话（规则判断出来的提醒），和普通回答一样会读出来
   const shownReminder = useRef(null)
@@ -167,6 +157,7 @@ export default function ElderChat({ ref, autoSpeak, speech, hidden, patient, con
     const value = text.trim()
     if (!value || busy || thinking) return
     stopVoice()
+    textInput.current?.blur()
     setInput('')
     add(myMessage(value))
     onChatted?.()
@@ -264,7 +255,7 @@ export default function ElderChat({ ref, autoSpeak, speech, hidden, patient, con
   }
 
   function startPhoto() {
-    add(aiMessage('好的，请把病历放平，光线亮一点，拍清楚整页。', { actions: [{ label: '拍照或选照片', value: 'pick-photo' }] }))
+    add(aiMessage('好的，请把病历放平。', { actions: [{ label: '拍照或选照片', value: 'pick-photo' }] }))
   }
 
   async function handleFile(event) {
@@ -375,7 +366,7 @@ export default function ElderChat({ ref, autoSpeak, speech, hidden, patient, con
     start() {
       if (locked) return
       if (!speechRecognition()) return typeMessage()
-      setTyping(false)
+      if (input.trim()) return typeMessage()
       toggleListening()
     },
   }))
@@ -396,17 +387,19 @@ export default function ElderChat({ ref, autoSpeak, speech, hidden, patient, con
     recognizer.lang = 'zh-CN'
     recognizer.interimResults = true
     recognizer.onresult = (event) => {
+      if (recognition.current !== recognizer) return
       transcript = Array.from(event.results).map((result) => result[0].transcript).join('')
       setHeard(transcript)
     }
     recognizer.onerror = (event) => { failure = event.error }
     recognizer.onend = () => {
+      if (recognition.current !== recognizer) return
+      recognition.current = null
       setListening(false)
       setHeard('')
       if (failure === 'aborted' || document.hidden || document.querySelector('dialog[open]')) return
       if (transcript.trim()) { sendRef.current(transcript); return }
-      if (failure && failure !== 'no-speech') setTyping(true)
-      add(aiMessage(VOICE_ERRORS[failure] || '我没听清，请再点一下说。', { tone: 'caution' }))
+      add(aiMessage(VOICE_ERRORS[failure] || '我没听清，您再说一遍好吗？', { tone: 'caution' }))
     }
     recognition.current = recognizer
     setHeard('')
@@ -414,71 +407,35 @@ export default function ElderChat({ ref, autoSpeak, speech, hidden, patient, con
     try {
       recognizer.start()
     } catch {
+      recognition.current = null
       setListening(false)
-      setTyping(true)
       add(aiMessage(VOICE_ERRORS['audio-capture'], { tone: 'caution' }))
     }
   }
 
-  function playback(message, large = false) {
-    if (!canRead(message.text)) return null
+  function playback(message) {
+    if (!canRead(message.text, speech.voice)) return null
     const playing = playingId === message.id
     return (
       <button className={`voice-bar ${playing ? 'playing' : ''}`} onClick={() => togglePlay(message)} disabled={listening}
         aria-label={playing ? '停止播放' : '播放小安的语音'}>
-        {playing ? <Square size={17} fill="currentColor" /> : large ? <Volume2 /> : <Play size={16} fill="currentColor" />}
-        {playing ? '停止播放' : large ? '听小安说' : '听一遍'}
+        {playing ? <Square size={17} fill="currentColor" /> : <Volume2 />}
+        {playing ? '停止播放' : '听一遍'}
       </button>
     )
   }
 
-  const shortcuts = <Shortcuts topic={topic} onPhoto={startPhoto} disabled={locked}
-    onQuestion={() => typeMessage('我想问医生：')} onTrend={() => { unlockSpeech(); handleSend(`我最近${topic}怎么样？`) }} />
-
+  const showMic = Boolean(speechRecognition()) && !input.trim()
   return (
-    <main className={`chat-screen ${welcome ? 'welcome' : 'conversation'} ${typing ? 'typing' : ''}`} hidden={hidden} aria-label={`和${ASSISTANT_NAME}说话`}>
-      {welcome ? (
-        <div className="welcome-hero">
-          <div className="talk-title"><AssistantAvatar size={52} /><h1>问小安</h1></div>
-          <div className="greeting-bubble">
-            <p className={opening.urgent ? 'urgent-copy' : undefined}>{intro}</p>
-            <div className="greeting-actions">
-              {playback(greetingVoice, true)}
-              {hasChat && <button className="resume-chat" onClick={() => setShowWelcome(false)}><MessageCircle size={19} />继续对话</button>}
-            </div>
-          </div>
-        </div>
-      ) : (
-      <>
-      <button className="back-to-welcome" disabled={locked || Boolean(pendingRecord)}
-        onClick={() => {
-          stopVoice()
-          setPlayingId(null)
-          if (speechRecognition() && !input) setTyping(false)
-          setShowWelcome(true)
-        }}><ChevronLeft />小安首页</button>
+    <main className="chat-screen" hidden={hidden} aria-label={`和${ASSISTANT_NAME}说话`}>
       <div className="chat-messages" role="log" aria-label="和小安的对话">
         {messages.map((message) => (
           <div key={message.id} className={`chat-row ${message.from}`}>
             {message.from === 'ai' && <AssistantAvatar size={40} />}
             <div className={`chat-bubble ${message.tone || ''}`}>
               {message.proactive && <small className="chat-proactive">小安主动提醒</small>}
-              {(() => {
-                if (message.image) return <img src={message.image} alt="拍下的病历" className="chat-image" />
-                const voice = message.from === 'ai' && message.text && canRead(message.text)
-                const showText = !voice || message.tone === 'urgent' || !collapsed.has(message.id)
-                return (
-                  <>
-                    {showText && <p>{message.text}</p>}
-                    {voice && <div className="message-tools">
-                      {playback(message)}
-                      {message.tone !== 'urgent' && (
-                        <button className="to-text" onClick={() => toggleText(message.id)}>{showText ? '收起文字' : '转文字'}</button>
-                      )}
-                    </div>}
-                  </>
-                )
-              })()}
+              {message.image ? <img src={message.image} alt="拍下的病历" className="chat-image" /> : <p>{message.text}</p>}
+              {message.from === 'ai' && message.text && playback(message)}
               {message.sources?.length > 0 && <small className="chat-sources">依据：{message.sources.slice(0, 7).join('、')}的记录</small>}
               {message.datePicker && !message.done && (
                 <input
@@ -502,42 +459,40 @@ export default function ElderChat({ ref, autoSpeak, speech, hidden, patient, con
         {thinking && <div className="chat-row ai"><AssistantAvatar size={40} /><div className="chat-bubble"><p>小安正在想…</p></div></div>}
         <div ref={listEnd} />
       </div>
-      </>
-
-      )}
       {voiceFailed && <div className="voice-error" role="status">播放失败，请检查设备的声音设置。</div>}
-      {welcome && !pendingRecord && !listening && shortcuts}
       <footer className="chat-input">
-        {typing ? (
-          <form className="chat-form" onSubmit={(event) => { event.preventDefault(); unlockSpeech(); handleSend() }}>
-            {speechRecognition() && <button type="button" className="input-switch" onClick={() => setTyping(false)} aria-label="改用说话"><Mic /></button>}
-            <textarea
-              ref={textInput} rows="2" aria-label="给小安发消息"
-              value={input}
-              placeholder="在这里说说今天的情况"
-              onChange={(event) => setInput(event.target.value)}
-              onKeyDown={(event) => {
+        <form className="chat-form" onSubmit={event => {
+          event.preventDefault()
+          if (!locked && input.trim()) { unlockSpeech(); handleSend() }
+        }}>
+          {!listening && <button type="button" className="chat-more" aria-label="更多功能" aria-haspopup="dialog"
+            disabled={locked || Boolean(pendingRecord)} onClick={() => { stopVoice(); setMore(true) }}><Plus size={28}/></button>}
+          {listening ? <p className="voice-heard" role="status">{heard || '我在听，请说…'}</p> :
+            <textarea ref={textInput} rows="1" aria-label="给小安发消息" value={input} enterKeyHint="send"
+              placeholder="给小安发消息" onChange={event => setInput(event.target.value)}
+              onKeyDown={event => {
                 if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing && event.keyCode !== 229) {
                   event.preventDefault()
-                  unlockSpeech()
-                  handleSend()
+                  event.currentTarget.form.requestSubmit()
                 }
               }}
-            />
-            <button type="submit" className="send-button" disabled={!input.trim() || locked}><Send size={19} />发送</button>
-          </form>
-        ) : (
-          <>
-            {listening && <p className="voice-heard" aria-live="polite">{heard || '正在听，请说…'}</p>}
-            <button aria-label={listening ? '说完了，点这里' : '点一下说话'} className={`voice-button ${listening ? 'listening' : ''}`} onClick={toggleListening} disabled={busy || thinking}>
-              <span className="mic-disc">{listening ? <Square fill="currentColor" /> : <Mic />}</span>
-              <strong>{listening ? '说完了，点这里' : thinking ? '小安正在想…' : '点一下说话'}</strong>
-            </button>
-            <button className="input-switch" onClick={() => typeMessage()}><Keyboard />打字</button>
-          </>
-        )}
+            />}
+          {showMic ?
+            <button key="mic" type="button" className={`send-button ${listening ? 'listening' : ''}`} onClick={toggleListening} disabled={busy || thinking}>
+              {listening ? <><Square size={18} fill="currentColor"/>说完了</> : <><Mic/>说话</>}
+            </button> :
+            <button key="send" type="submit" className="send-button" disabled={!input.trim() || locked}><Send size={19}/>发送</button>}
+        </form>
         <input ref={fileInput} type="file" accept="image/*" capture="environment" hidden onChange={handleFile} />
       </footer>
+      {more && <Sheet label="更多功能" onClose={() => setMore(false)}>
+        <h2>更多功能</h2>
+        <Shortcuts topic={topic} disabled={locked}
+          onPhoto={() => { setMore(false); startPhoto() }}
+          onQuestion={() => { setMore(false); typeMessage('我想问医生：') }}
+          onTrend={() => { setMore(false); unlockSpeech(); handleSend(`我最近${topic}怎么样？`) }} />
+        <button className="elder-secondary" onClick={() => setMore(false)}>取消</button>
+      </Sheet>}
     </main>
   )
 }

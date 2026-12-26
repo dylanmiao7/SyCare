@@ -224,10 +224,10 @@ export function interpret(text, ctx) {
 }
 
 export function answerQuestion(question, { patient, checkins, records, slots = [], items = [], measurements = [] }) {
-  if (/^(你好|您好|hi|hello|在吗)/i.test(question)) {
-    return { text: `您好，我是${ASSISTANT_NAME}。您可以告诉我今天的${[...items.map((item) => item.label), '睡眠', '心情'].join('、')}，也可以问我以前记过的情况。`, sources: [] }
+  if (/^(小安[，, ]*)?(你好|您好|hi|hello|在吗|在不在|早上好|晚上好|下午好)[啊呀吗呢？?！!。,.，\s]*$/i.test(question) || /^小安[？?！!。]*$/.test(question)) {
+    return { text: '我在呢，您说吧！', local: true }
   }
-
+  if (/^(谢谢|多谢)(你|您|小安)?[啊呀！!。,.，\s]*$/.test(question)) return { text: '不客气，随时找我聊聊。', local: true }
   const asked = items.find((item) => item.kind === 'number' && item.aliases.some((name) => question.includes(name)))
   if (asked) {
     const rows = readingsFor(measurements, asked.key).slice(0, 7)

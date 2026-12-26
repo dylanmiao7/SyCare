@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { AudioLines, Check, Play, Square, VolumeX, X } from 'lucide-react'
-import { chineseVoices, sample, speak, stopVoice } from '../lib/voice'
+import { chineseVoices, sample, softSample, speak, stopVoice } from '../lib/voice'
 import Sheet from './Sheet'
 
 function voiceName({ name, lang }) {
@@ -34,7 +34,7 @@ export default function VoiceSettings({ auto, onAuto, settings, onChange }) {
     if (playing) return stopVoice()
     setFailed(false)
     setPlaying(true)
-    speak(sample, settings, error => { setPlaying(false); setFailed(Boolean(error)) })
+    speak(settings.voice === 'soft' ? softSample : sample, settings, error => { setPlaying(false); setFailed(Boolean(error)) })
   }
   return <>
     <button className="voice-settings" aria-label="声音设置" aria-haspopup="dialog"
@@ -52,13 +52,14 @@ export default function VoiceSettings({ auto, onAuto, settings, onChange }) {
         <button className="auto-speak" role="switch" aria-checked={auto} onClick={() => { stopVoice(); onAuto(!auto) }}>自动朗读新回复<i /></button>
         <label>朗读声音
           <select value={settings.voice} onChange={e => change({ voice: e.target.value })}>
-            <option value="">小安 · 温柔女声</option>
-            {settings.voice && !voices.some(v => v.voiceURI === settings.voice) &&
+            <option value="">小安 · 爽朗女声</option>
+            <option value="soft">小安 · 温柔女声</option>
+            {settings.voice && settings.voice !== 'soft' && !voices.some(v => v.voiceURI === settings.voice) &&
               <option value={settings.voice}>原音色暂不可用，使用系统普通话</option>}
             {voices.map(v => <option key={v.voiceURI} value={v.voiceURI}>{voiceName(v)}</option>)}
           </select>
         </label>
-        <p>{!settings.voice ? '小安用录好的声音问候您。读数和其他回答使用设备的中文语音。' :
+        <p>{(!settings.voice || settings.voice === 'soft') ? '常用问候用小安的录音，其他回复用手机的中文声音。' :
           '所有回复都使用您选择的声音。'}</p>
         <fieldset><legend>语速</legend><div>
           {[[0.85,'慢一点'],[1,'正常'],[1.15,'快一点']].map(([rate,label]) =>

@@ -101,7 +101,7 @@ export function dueReminders({ checkins, measurements, items, lastChatDate, now 
   }
 
   if (time >= REMINDER_RULES.chatTime && lastChatDate !== today) {
-    due.push({ key: 'chat', title: '今天过得怎么样？', text: '今天过得怎么样？想聊聊天吗？点一下大按钮，跟我说说就行。', reason: '今天还没跟小安说过话' })
+    due.push({ key: 'chat', title: '今天过得怎么样？', text: '今天过得怎么样？想跟我聊点儿什么？', reason: '今天还没跟小安说过话' })
   }
 
   if (time >= REMINDER_RULES.restTime) {

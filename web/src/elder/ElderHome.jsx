@@ -73,7 +73,7 @@ export default function ElderHome({ todayRow, slots, items, measurements, openin
         <Plus />{others.length === 1 ? '记' + others[0].label : '更多记录项目'}<ChevronRight/>
       </button>}
       <button className="speak-now" onClick={onSpeak}>
-        {canTalk ? <><Mic/>点一下，和小安说话</> : <><Keyboard/>给小安打字</>}
+        {canTalk ? <><Mic/>和小安说话</> : <><Keyboard/>给小安打字</>}
       </button>
 
       {editing?.kind && <RecordSheet item={editing} todayRow={todayRow} onSave={onSave} onClose={close} />}

@@ -13,7 +13,7 @@ import {
   saveVisitDate, setMedTaken,
 } from './lib/localStore'
 import { dueReminders, inQuietHours, nextReminder } from './lib/reminders'
-import { notificationStatus, onNotificationClick, registerServiceWorker, requestNotifications, showNotification } from './lib/notify'
+import { isStandalone, notificationStatus, onNotificationClick, registerServiceWorker, requestNotifications, showNotification } from './lib/notify'
 import { markRecordVerified, saveMeasurement, savePhotoRecord, saveTextRecord, saveTodayCheckin } from './lib/records'
 import { SYMPTOM_KEY, resolveItems } from './lib/items'
 import ElderHome from './elder/ElderHome'
@@ -26,13 +26,15 @@ function App() {
   // 首页直接记录，切换到其他页面时保留对话。
   const [elderPage, setElderPage] = useState('today')
   const [profile, setProfile] = useState(false)
+  const [installed, setInstalled] = useState(isStandalone)
+  const [showInstall, setShowInstall] = useState(false)
   const [installPrompt, setInstallPrompt] = useState(null)
   useEffect(() => {
     const ready = event => {
       event.preventDefault()
       setInstallPrompt(event)
     }
-    const clear = () => setInstallPrompt(null)
+    const clear = () => { setInstallPrompt(null); setInstalled(true); setShowInstall(false) }
     window.addEventListener('beforeinstallprompt', ready)
     window.addEventListener('appinstalled', clear)
     return () => {
@@ -381,16 +383,24 @@ function App() {
   return (
     <div className={`elder-shell page-${elderPage}`}>
       <header className="phone-header">
-        <button className="my-profile" onClick={() => setProfile(true)} aria-label="我的资料和切换长辈">
+        {elderPage === 'chat' ? <h1>问小安</h1> :
+        <button className="my-profile" onClick={() => { setShowInstall(false); setProfile(true) }} aria-label="我的资料和切换长辈">
           <Portrait patient={patient} />
           {displayPatientName(patient.display_name)}<ChevronDown size={20}/>
-        </button>
+        </button>}
         <small>{__LOCAL_DEMO__ ? '本地演示' : '模拟数据'}</small>
         <VoiceSettings auto={autoSpeak} settings={speech}
           onAuto={value => { saveAutoSpeak(value); setAutoSpeak(value) }}
           onChange={value => { saveVoiceSettings(value); setSpeech(value) }} />
       </header>
-      {profile && <Sheet label="我的资料" onClose={() => setProfile(false)}>
+      {profile && showInstall && <Sheet label="添加到主屏幕" onClose={() => setShowInstall(false)}>
+        <h2>添加到主屏幕</h2>
+        <p><strong>苹果手机</strong><br/>用 Safari 打开，点“共享”，选择“添加到主屏幕”。如果看到“作为网页 App 打开”，请打开它，再点“添加”。</p>
+        <p><strong>安卓手机</strong><br/>用 Chrome 打开，点右上角的三个点，选择“添加到主屏幕”，再点“安装”。</p>
+        <p className="sheet-hint">在微信里打开时，请先选择“在浏览器打开”。</p>
+        <button className="elder-primary" onClick={() => setProfile(false)}>知道了</button>
+      </Sheet>}
+      {profile && !showInstall && <Sheet label="我的资料" onClose={() => setProfile(false)}>
         <h2>我的资料</h2>
         <label>切换模拟档案
           <select aria-label="切换长辈" value={patientId} onChange={event => {
@@ -407,10 +417,11 @@ function App() {
           <div><dt>联系人</dt><dd>{patient.support_person || '未指定'}</dd></div>
           <div><dt>分享给家人</dt><dd>{patient.sharing_preference || '未记录'}</dd></div>
         </dl>
-        {installPrompt && <button className="elder-secondary" onClick={async () => {
+        {!installed && <button className="elder-secondary" onClick={async () => {
+          if (!installPrompt) { setShowInstall(true); return }
           setInstallPrompt(null)
           try { await installPrompt.prompt() }
-          catch { setProfile(false); setError('请从浏览器菜单选择“添加到主屏幕”。') }
+          catch { setShowInstall(true) }
         }}>添加到主屏幕</button>}
         <button className="elder-primary" onClick={() => setProfile(false)}>关闭</button>
       </Sheet>}
