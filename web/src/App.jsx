@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { request } from './lib/api'
 import { BookOpen, ChevronDown, House, MessageCircleMore } from 'lucide-react'
-import brandIcon from '/icon.svg?inline'
+import Sheet from './elder/Sheet'
 import Portrait from './elder/Portrait'
 import VoiceSettings from './elder/VoiceSettings'
 import { displayPatientName, localDate } from './lib/format'
@@ -23,8 +23,29 @@ import FamilyMode from './family/FamilyMode'
 
 function App() {
   const [mode, setMode] = useState('elder')
-  // 老人端三个页面：今天 / 问小安 / 我的记录。一天里问小安最频繁，所以默认打开它；切换页面时对话不丢
-  const [elderPage, setElderPage] = useState('chat')
+  // 首页直接记录，切换到其他页面时保留对话。
+  const [elderPage, setElderPage] = useState('today')
+  const [profile, setProfile] = useState(false)
+  const [installPrompt, setInstallPrompt] = useState(null)
+  useEffect(() => {
+    const ready = event => {
+      event.preventDefault()
+      setInstallPrompt(event)
+    }
+    const clear = () => setInstallPrompt(null)
+    window.addEventListener('beforeinstallprompt', ready)
+    window.addEventListener('appinstalled', clear)
+    return () => {
+      window.removeEventListener('beforeinstallprompt', ready)
+      window.removeEventListener('appinstalled', clear)
+    }
+  }, [])
+  const chat = useRef(null)
+  const page = useRef(null)
+  function showPage(id) {
+    setElderPage(id)
+    if (id === 'chat') setReminderBanner(null)
+  }
   // 这位老人的记录读完后才开始对话，小安的开场白才准确
   const [loadedPatientId, setLoadedPatientId] = useState('')
   const [patients, setPatients] = useState([])
@@ -93,7 +114,7 @@ function App() {
     activePatient.current = patientId
     loadPatientData(patientId)
   }, [patientId, loadPatientData])
-  useEffect(() => { window.scrollTo(0, 0) }, [elderPage, mode])
+  useEffect(() => { page.current?.scrollTo(0, 0); window.scrollTo(0, 0) }, [elderPage, mode])
 
   useEffect(() => {
     if (!patient) return
@@ -172,7 +193,7 @@ function App() {
     setPatientId(id)
     setReminder(null)
     setReminderBanner(null)
-    setElderPage('chat')
+    setElderPage('today')
     clearAlerts()
   }
 
@@ -209,11 +230,6 @@ function App() {
     await loadPatientData(patient.patient_id)
     setSaving(false)
     return saveError
-  }
-
-  async function setMood(value) {
-    const saveError = await saveEntry({ fields: { mood_response: value } })
-    if (saveError) setError(`心情没有保存成功：${saveError.message}`)
   }
 
   async function savePhotoUpload(photo) {
@@ -364,47 +380,45 @@ function App() {
 
   return (
     <div className={`elder-shell page-${elderPage}`}>
-      <header className="site-header">
-        <div className="site-inner">
-          <div className="wordmark">
-            <img alt="" src={brandIcon} />SyCare
-            <small>{__LOCAL_DEMO__ ? '本地演示' : '模拟数据'}</small>
-          </div>
-          <nav className="elder-tabs" aria-label="老人模式导航">
-            {[
-              ['today', '今天', House], ['chat', '问' + ASSISTANT_NAME, MessageCircleMore], ['history', '我的记录', BookOpen],
-            ].map(([id, title, Icon]) => (
-              <button key={id} aria-current={elderPage === id ? 'page' : undefined} onClick={() => {
-                setElderPage(id)
-                if (id === 'chat') setReminderBanner(null)
-              }}><Icon aria-hidden="true" />{title}</button>
-            ))}
-          </nav>
-          <div className="site-actions">
-            <VoiceSettings auto={autoSpeak} settings={speech}
-              onAuto={value => { saveAutoSpeak(value); setAutoSpeak(value) }}
-              onChange={value => { saveVoiceSettings(value); setSpeech(value) }} />
-            <label className="profile-picker">
-              <Portrait patient={patient} />
-              <span>{displayPatientName(patient.display_name)}</span><ChevronDown size={18} />
-              <select aria-label="切换长辈" value={patientId} onChange={(event) => changePatient(event.target.value)}>
-                {patients.map(item => <option key={item.patient_id} value={item.patient_id}>{displayPatientName(item.display_name)} · {item.patient_id}</option>)}
-              </select>
-            </label>
-          </div>
-        </div>
+      <header className="phone-header">
+        <button className="my-profile" onClick={() => setProfile(true)} aria-label="我的资料和切换长辈">
+          <Portrait patient={patient} />
+          {displayPatientName(patient.display_name)}<ChevronDown size={20}/>
+        </button>
+        <small>{__LOCAL_DEMO__ ? '本地演示' : '模拟数据'}</small>
+        <VoiceSettings auto={autoSpeak} settings={speech}
+          onAuto={value => { saveAutoSpeak(value); setAutoSpeak(value) }}
+          onChange={value => { saveVoiceSettings(value); setSpeech(value) }} />
       </header>
+      {profile && <Sheet label="我的资料" onClose={() => setProfile(false)}>
+        <h2>我的资料</h2>
+        <label>切换模拟档案
+          <select aria-label="切换长辈" value={patientId} onChange={event => {
+            setProfile(false)
+            if (event.target.value !== patientId) changePatient(event.target.value)
+          }}>
+            {patients.map(item => <option key={item.patient_id} value={item.patient_id}>{displayPatientName(item.display_name)} · {item.patient_id}</option>)}
+          </select>
+        </label>
+        <dl>
+          <div><dt>年龄</dt><dd>{patient.age_years ? patient.age_years + ' 岁' : '未记录'}</dd></div>
+          <div><dt>居住情况</dt><dd>{patient.living_arrangement || '未记录'}</dd></div>
+          <div><dt>过敏情况</dt><dd>{patient.allergy_status || '未记录'}</dd></div>
+          <div><dt>联系人</dt><dd>{patient.support_person || '未指定'}</dd></div>
+          <div><dt>分享给家人</dt><dd>{patient.sharing_preference || '未记录'}</dd></div>
+        </dl>
+        {installPrompt && <button className="elder-secondary" onClick={async () => {
+          setInstallPrompt(null)
+          try { await installPrompt.prompt() }
+          catch { setProfile(false); setError('请从浏览器菜单选择“添加到主屏幕”。') }
+        }}>添加到主屏幕</button>}
+        <button className="elder-primary" onClick={() => setProfile(false)}>关闭</button>
+      </Sheet>}
+      <div className="phone-page" ref={page}>
       {error && <div className="elder-alert" role="alert">{error}<button onClick={clearAlerts} aria-label="关闭提示">×</button></div>}
       {notice && <div className="elder-alert ok" role="status">{notice}<button onClick={clearAlerts} aria-label="关闭提示">×</button></div>}
-      {reminderBanner && elderPage !== 'chat' && (
-        <button className="reminder-banner" onClick={() => { setElderPage('chat'); setReminderBanner(null) }}>
-          <strong>小安：{reminderBanner.title}</strong>
-          <span>点这里听小安说 ›</span>
-        </button>
-      )}
       {elderPage === 'today' && (
         <ElderHome
-          patient={patient}
           todayRow={todayRow}
           slots={slots}
           items={items}
@@ -412,9 +426,9 @@ function App() {
           opening={opening}
           saving={saving}
           onToggleMed={toggleMed}
-          onSetMood={setMood}
           onSave={saveEntry}
-          onOpenChat={() => setElderPage('chat')}
+          onOpenChat={() => showPage('chat')}
+          onSpeak={() => { showPage('chat'); chat.current?.start() }}
         />
       )}
       {elderPage === 'history' && (
@@ -431,9 +445,9 @@ function App() {
       {loadedPatientId === patientId && (
         <ElderChat
           key={patientId}
+          ref={chat}
           autoSpeak={autoSpeak}
           speech={speech}
-          onToday={() => setElderPage('today')}
           hidden={elderPage !== 'chat'}
           patient={patient}
           context={{ patient, checkins, records, todayRow, slots, items, measurements }}
@@ -447,6 +461,17 @@ function App() {
           onAddDoctorQuestion={addDoctorQuestion}
         />
       )}
+      </div>
+      <nav className="elder-tabs" aria-label="老人模式导航">
+        {[
+          ['today', '今天', House], ['chat', '问' + ASSISTANT_NAME, MessageCircleMore], ['history', '我的记录', BookOpen],
+        ].map(([id, title, Icon]) => (
+          <button key={id} aria-current={elderPage === id ? 'page' : undefined} onClick={() => showPage(id)}>
+            <Icon aria-hidden="true" />{title}
+            {id === 'chat' && reminderBanner && <i aria-label={reminderBanner.title} />}
+          </button>
+        ))}
+      </nav>
     </div>
   )
 }

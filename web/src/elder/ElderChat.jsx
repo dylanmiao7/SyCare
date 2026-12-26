@@ -1,10 +1,10 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useImperativeHandle, useRef, useState } from 'react'
 import AssistantAvatar from './AssistantAvatar'
 import { ASSISTANT_NAME, SAFETY_TEXT, describeFields, interpret, safetyAfterSave } from '../lib/assistant'
-import { displayPatientName, greetingWord, todayHeading, hasBloodPressure, localDate, monthDay } from '../lib/format'
+import { hasBloodPressure, localDate, monthDay } from '../lib/format'
 import { compressImage } from '../lib/records'
 import { askAI } from '../lib/ai'
-import { ChevronLeft, ChevronRight, Pill, MessageCircle, Keyboard, Mic, Play, Square, Send, Volume2 } from 'lucide-react'
+import { ChevronLeft, MessageCircle, Keyboard, Mic, Play, Square, Send, Volume2 } from 'lucide-react'
 import Shortcuts from './Shortcuts'
 import { canRead, greetings, speak, stopVoice } from '../lib/voice'
 
@@ -20,14 +20,11 @@ const VOICE_ERRORS = {
   network: '语音暂时连不上，您可以打字告诉我。',
 }
 
-// 语音条上显示的秒数：按每秒大约 4 个字估算
-const voiceSeconds = (text) => Math.max(1, Math.ceil((text || '').length / 4))
-
 let messageId = 0
 const aiMessage = (text, extra = {}) => ({ id: ++messageId, from: 'ai', text, ...extra })
 const myMessage = (text, extra = {}) => ({ id: ++messageId, from: 'me', text, ...extra })
 
-export default function ElderChat({ autoSpeak, speech, onToday, hidden, patient, context, opening, reminder, smsEnabled, onSaveEntry, onMedsTaken, onSavePhoto, onAddDoctorQuestion, onChatted }) {
+export default function ElderChat({ ref, autoSpeak, speech, hidden, patient, context, opening, reminder, smsEnabled, onSaveEntry, onMedsTaken, onSavePhoto, onAddDoctorQuestion, onChatted }) {
   const [messages, setMessages] = useState(() => [aiMessage(opening.text)])
   const [input, setInput] = useState('')
   const [busy, setBusy] = useState(false)
@@ -53,7 +50,6 @@ export default function ElderChat({ autoSpeak, speech, onToday, hidden, patient,
   const hasChat = messages.slice(1).some(message => !message.proactive || message.tone)
   const welcome = showWelcome || !hasChat
   const topic = context.items.find(item => item.kind === 'bp' || !item.custom)?.label || '睡眠'
-  const name = displayPatientName(patient.display_name)
   const medicine = opening.topic === 'medicine'
   const latest = messages.at(-1)
   const useReminder = latest.proactive && !hasChat && !context.todayRow && !opening.urgent &&
@@ -64,7 +60,10 @@ export default function ElderChat({ autoSpeak, speech, onToday, hidden, patient,
   const locked = busy || thinking || listening
 
   useEffect(() => {
-    if (!hidden && !welcome) listEnd.current?.scrollIntoView({ block: 'end' })
+    if (!hidden && !welcome) {
+      const log = listEnd.current?.parentElement
+      if (log) log.scrollTop = log.scrollHeight
+    }
   }, [messages, hidden, welcome, thinking, busy])
 
   useEffect(() => {
@@ -372,6 +371,15 @@ export default function ElderChat({ autoSpeak, speech, onToday, hidden, patient,
 
   sendRef.current = handleSend
 
+  useImperativeHandle(ref, () => ({
+    start() {
+      if (locked) return
+      if (!speechRecognition()) return typeMessage()
+      setTyping(false)
+      toggleListening()
+    },
+  }))
+
   function toggleListening() {
     if (listening) {
       recognition.current?.stop()
@@ -419,9 +427,7 @@ export default function ElderChat({ autoSpeak, speech, onToday, hidden, patient,
       <button className={`voice-bar ${playing ? 'playing' : ''}`} onClick={() => togglePlay(message)} disabled={listening}
         aria-label={playing ? '停止播放' : '播放小安的语音'}>
         {playing ? <Square size={17} fill="currentColor" /> : large ? <Volume2 /> : <Play size={16} fill="currentColor" />}
-        {large && (playing ? '停止播放' : '听小安说')}
-        <Wave />
-        {!large && <span>{voiceSeconds(message.text)}″</span>}
+        {playing ? '停止播放' : large ? '听小安说' : '听一遍'}
       </button>
     )
   }
@@ -433,14 +439,12 @@ export default function ElderChat({ autoSpeak, speech, onToday, hidden, patient,
     <main className={`chat-screen ${welcome ? 'welcome' : 'conversation'} ${typing ? 'typing' : ''}`} hidden={hidden} aria-label={`和${ASSISTANT_NAME}说话`}>
       {welcome ? (
         <div className="welcome-hero">
-          <AssistantAvatar size={246} />
+          <div className="talk-title"><AssistantAvatar size={52} /><h1>问小安</h1></div>
           <div className="greeting-bubble">
-            <time className="greeting-date" dateTime={localDate()}>{todayHeading()}</time>
-            <h1>{greetingWord()}，<span>{name}</span>！</h1>
             <p className={opening.urgent ? 'urgent-copy' : undefined}>{intro}</p>
             <div className="greeting-actions">
-            {playback(greetingVoice, true)}
-            {hasChat && <button className="resume-chat" onClick={() => setShowWelcome(false)}><MessageCircle size={19} />继续对话</button>}
+              {playback(greetingVoice, true)}
+              {hasChat && <button className="resume-chat" onClick={() => setShowWelcome(false)}><MessageCircle size={19} />继续对话</button>}
             </div>
           </div>
         </div>
@@ -502,10 +506,7 @@ export default function ElderChat({ autoSpeak, speech, onToday, hidden, patient,
 
       )}
       {voiceFailed && <div className="voice-error" role="status">播放失败，请检查设备的声音设置。</div>}
-      {welcome && medicine && <button className="due-reminder" onClick={onToday}>
-        <Pill size={22}/><span>{opening.bubble}</span><b>去打卡</b><ChevronRight size={20}/>
-      </button>}
-      {!pendingRecord && shortcuts}
+      {welcome && !pendingRecord && !listening && shortcuts}
       <footer className="chat-input">
         {typing ? (
           <form className="chat-form" onSubmit={(event) => { event.preventDefault(); unlockSpeech(); handleSend() }}>
@@ -528,21 +529,15 @@ export default function ElderChat({ autoSpeak, speech, onToday, hidden, patient,
         ) : (
           <>
             {listening && <p className="voice-heard" aria-live="polite">{heard || '正在听，请说…'}</p>}
-            <button aria-label={listening ? '说完了，点这里' : '点一下，开始说话'} className={`voice-button ${listening ? 'listening' : ''}`} onClick={toggleListening} disabled={busy || thinking}>
-              <Wave /><span className="mic-disc">{listening ? <Square fill="currentColor" /> : <Mic />}</span><Wave />
-              <strong>{listening ? '说完了，点这里' : thinking ? '小安正在想…' : '点一下，开始说话'}</strong>
+            <button aria-label={listening ? '说完了，点这里' : '点一下说话'} className={`voice-button ${listening ? 'listening' : ''}`} onClick={toggleListening} disabled={busy || thinking}>
+              <span className="mic-disc">{listening ? <Square fill="currentColor" /> : <Mic />}</span>
+              <strong>{listening ? '说完了，点这里' : thinking ? '小安正在想…' : '点一下说话'}</strong>
             </button>
-            <button className="input-switch" onClick={() => typeMessage()}><Keyboard />打字输入</button>
+            <button className="input-switch" onClick={() => typeMessage()}><Keyboard />打字</button>
           </>
         )}
         <input ref={fileInput} type="file" accept="image/*" capture="environment" hidden onChange={handleFile} />
       </footer>
     </main>
   )
-}
-
-function Wave() {
-  return <span className="voice-waves" aria-hidden="true">{[14, 30, 20, 48, 36, 23, 61, 94, 53, 28, 58, 77, 43, 27, 46, 22, 15].map((height, i) =>
-    <i key={i} style={{ height: height + '%', animationDelay: i * -0.21 + 's' }} />
-  )}</span>
 }

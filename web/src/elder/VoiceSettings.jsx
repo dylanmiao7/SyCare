@@ -44,7 +44,7 @@ export default function VoiceSettings({ auto, onAuto, settings, onChange }) {
         setVoices(chineseVoices())
         setOpen(true)
       }}>
-      {auto ? <AudioLines /> : <VolumeX />}声音<span>设置</span>
+      {auto ? <AudioLines /> : <VolumeX />}声音
     </button>
     {open && <Sheet label="小安的声音" onClose={close}>
       <section className="speech-options">

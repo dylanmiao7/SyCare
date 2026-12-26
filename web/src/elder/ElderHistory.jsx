@@ -1,18 +1,13 @@
 import { useState } from 'react'
-import { CalendarDays, ChevronRight, Users, Check, Plus } from 'lucide-react'
+import { CalendarDays, ChevronLeft, ChevronRight, Users, Bell } from 'lucide-react'
 import { hasBloodPressure, localDate, monthDay } from '../lib/format'
 import { SYMPTOM_KEY, formatValue } from '../lib/items'
+import Sheet from './Sheet'
 import NotifyCard from './NotifyCard'
 
-const WEEKDAYS = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六']
-
-// "我的记录"：最近 7 天，大字列表，不用图表
 export default function ElderHistory({ onToday, checkins, items, measurements, notifyStatus, onEnableNotifications, onOpenFamily }) {
-  const [extra, setExtra] = useState(3)
-  const days = [...Array(7)].map((_, index) => localDate(-index))
-
-  const previous = [...new Set([...checkins, ...measurements].map(row => row.record_date))]
-    .filter(date => date < days.at(-1) && linesFor(date).length).sort().reverse()
+  const [selected, setSelected] = useState('')
+  const [notifications, setNotifications] = useState(false)
 
   function linesFor(date) {
     const row = checkins.find((checkin) => checkin.record_date === date)
@@ -32,56 +27,40 @@ export default function ElderHistory({ onToday, checkins, items, measurements, n
     return lines
   }
 
-  const recorded = days.filter(date => linesFor(date).length)
+  const dates = [...new Set([...checkins, ...measurements].map(row => row.record_date))]
+    .sort().reverse()
+  const date = dates.includes(selected) ? selected : dates[0]
+  const index = dates.indexOf(date)
+  const lines = date ? linesFor(date) : []
+  const label = value => value === localDate() ? '今天' : value.slice(0, 4) + '年' + monthDay(value)
+
   return (
-    <div className="elder-home">
-      <header className="history-header">
-        <h1>我的记录</h1>
-        <p><CalendarDays size={20} />最近 7 天 · {monthDay(days.at(-1))}至{monthDay(days[0])}</p>
-      </header>
-      <div className="history-layout">
-      <div>
-      <section className="elder-card week">
-        <h2>近 7 天记录了 {recorded.length} 天</h2>
-        <div className="week-strip">
-          {days.slice().reverse().map(date => {
-            const hasData = recorded.includes(date)
-            const today = days[0] === date
-            return <div key={date} className={hasData ? 'has-data' : ''} aria-current={today ? 'date' : undefined}>
-              <span>{today ? '今天' : WEEKDAYS[new Date(date + 'T00:00:00').getDay()].slice(-1)}</span>
-              <b>{Number(date.slice(-2))}</b>
-              <i aria-label={hasData ? '有记录' : '未记录'}>{hasData && <Check size={16} strokeWidth={3}/>}</i>
-            </div>
-          })}
+    <main className="records">
+      <h1>我的记录</h1>
+      {date ? <section className="record-page">
+        <label className="record-date">
+          <CalendarDays/>{label(date)}<ChevronRight/>
+          <select value={date} aria-label="选择记录日期" onChange={event => setSelected(event.target.value)}>
+            {dates.map(day => <option key={day} value={day}>{label(day)}</option>)}
+          </select>
+        </label>
+        <dl>
+          {lines.map(([key, value]) => <div key={key}><dt>{key}</dt><dd>{value}</dd></div>)}
+        </dl>
+        {!lines.length && <p>这天没有填写具体内容。</p>}
+        <div className="paging">
+          <button disabled={index >= dates.length - 1} onClick={() => setSelected(dates[index + 1])}><ChevronLeft/>上一条</button>
+          <button disabled={index <= 0} onClick={() => setSelected(dates[index - 1])}>下一条<ChevronRight/></button>
         </div>
-        {!recorded.includes(days[0]) && <button className="elder-secondary" onClick={onToday}><Plus size={20}/>补上今天的记录</button>}
+      </section> : <button className="elder-primary" onClick={onToday}>记下今天的情况</button>}
+      <section className="record-options">
+        {notifyStatus !== 'granted' && <button onClick={() => setNotifications(true)}><Bell/>打开提醒<ChevronRight/></button>}
+        <button onClick={onOpenFamily}><Users/>照护模式<ChevronRight/></button>
       </section>
-      <section className="elder-card history-list">
-      <h2 className="history-list-title">最近的记录</h2>
-      {!recorded.length && !previous.length && <p className="elder-empty">还没有记录，记下第一条后就能在这里看到。</p>}
-      {[...recorded, ...previous.slice(0, extra)].map(date => {
-        const index = days.indexOf(date)
-        const lines = linesFor(date)
-        return (
-          <section className="history-day" key={date}>
-            <h2>{index === 0 ? '今天' : index === 1 ? '昨天' : monthDay(date)}<small>{WEEKDAYS[new Date(`${date}T00:00:00`).getDay()]}</small></h2>
-            <dl>
-                {lines.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
-            </dl>
-          </section>
-        )
-      })}
-      {extra < previous.length && <button className="elder-secondary" onClick={() => setExtra(extra + 7)}>查看更早的记录</button>}
-      </section>
-      </div>
-      <aside>
-      {notifyStatus !== 'granted' && <NotifyCard status={notifyStatus} onEnable={onEnableNotifications} />}
-      <section className="elder-card caregiver-entry">
-        <p>家人或医生要查看、设置时，请他们点这里。</p>
-        <button onClick={onOpenFamily}><Users />照护模式 <ChevronRight /></button>
-      </section>
-      </aside>
-      </div>
-    </div>
+      {notifications && <Sheet label="提醒设置" onClose={() => setNotifications(false)}>
+        {notifyStatus === 'granted' ? <h2>提醒已打开</h2> : <NotifyCard status={notifyStatus} onEnable={onEnableNotifications} />}
+        <button className="elder-secondary" onClick={() => setNotifications(false)}>返回</button>
+      </Sheet>}
+    </main>
   )
 }

@@ -1,158 +1,129 @@
-import { Activity, ChevronRight, CirclePlus, HeartPulse, Moon, Pill, Stethoscope } from 'lucide-react'
-import Portrait from './Portrait'
-import Sheet from './Sheet'
 import { useState } from 'react'
-import AssistantAvatar from './AssistantAvatar'
+import { Activity, Check, ChevronRight, HeartPulse, Keyboard, Mic, Moon, Pill, Plus, Smile, Stethoscope } from 'lucide-react'
+import Sheet from './Sheet'
 import RecordSheet from './RecordSheet'
-import { ASSISTANT_NAME } from '../lib/assistant'
-import { displayPatientName, greetingWord, hasBloodPressure, localDate, todayHeading } from '../lib/format'
+import { hasBloodPressure, localDate, todayHeading } from '../lib/format'
 import { SYMPTOMS, SYMPTOM_KEY, formatValue, todayReading } from '../lib/items'
 
-const SLEEP_ITEM = { key: 'sleep', label: '睡眠', kind: 'sleep' }
+const sleep = { key: 'sleep', label: '睡眠', kind: 'sleep' }
+const moods = ['很好', '一般', '不太好']
 
-const MOODS = [
-  { value: '很好', face: '😊', label: '很好' },
-  { value: '一般', face: '😐', label: '一般' },
-  { value: '不太好', face: '😟', label: '不太好' },
-]
-
-export default function ElderHome({ patient, todayRow, slots, items, measurements, opening, saving, onToggleMed, onSetMood, onSave, onOpenChat }) {
-  const [showProfile, setShowProfile] = useState(false)
+export default function ElderHome({ todayRow, slots, items, measurements, opening, saving, onToggleMed, onSave, onOpenChat, onSpeak }) {
   const [editing, setEditing] = useState(null)
   const [saveError, setSaveError] = useState('')
   const [picked, setPicked] = useState([])
-  const name = displayPatientName(patient.display_name)
   const today = localDate()
-  const todaySymptoms = [...new Set(measurements.filter((row) => row.item_key === SYMPTOM_KEY && row.record_date === today).flatMap((row) => row.value_text.split('、')))]
+  const symptoms = measurements.filter(row => row.item_key === SYMPTOM_KEY && row.record_date === today)
+  const first = items.find(item => item.kind === 'bp') || items[0]
+  const others = items.filter(item => item !== first)
+  const canTalk = Boolean(window.SpeechRecognition || window.webkitSpeechRecognition)
+  const next = slots.find(slot => !slot.taken) || slots.at(-1)
+  const current = slots.length === 1 ? next : null
+  const taken = slots.filter(slot => slot.taken).length
 
-  function shown(item) {
-    if (item.kind === 'bp') return hasBloodPressure(todayRow) ? `${todayRow.systolic_mmhg} / ${todayRow.diastolic_mmhg}` : null
-    if (item.kind === 'sleep') return todayRow?.sleep_hours != null ? `${todayRow.sleep_hours} 小时` : null
-    const reading = todayReading(measurements, item.key, today)
-    return reading ? `${formatValue(item, reading.value_num)}` : null
+  function close() {
+    setEditing(null)
+    setPicked([])
+    setSaveError('')
   }
 
-  async function saveSymptoms() {
-    const error = await onSave({ symptoms: picked })
-    setSaveError(error ? '保存失败，请稍后重试。' : '')
-    if (!error) setPicked([])
+  async function save(entry) {
+    const error = await onSave(entry)
+    if (error) setSaveError('保存失败，请稍后重试。')
+    else close()
   }
+
+  function reading(item) {
+    if (item.kind === 'bp') return hasBloodPressure(todayRow) ? todayRow.systolic_mmhg + ' / ' + todayRow.diastolic_mmhg : ''
+    if (item.kind === 'sleep') return todayRow?.sleep_hours != null ? todayRow.sleep_hours + ' 小时' : ''
+    const row = todayReading(measurements, item.key, today)
+    return row ? formatValue(item, row.value_num) : ''
+  }
+
+  const actions = [
+    ...(first ? [[first, first.kind === 'bp' ? HeartPulse : Activity, '记' + first.label, reading(first), 'pulse']] : []),
+    [sleep, Moon, '记睡眠', reading(sleep), 'moon'],
+    ['mood', Smile, '记心情', todayRow?.mood_response, 'smile'],
+    ['symptoms', Stethoscope, '不舒服', symptoms.length ? '已记录' : '', 'health'],
+  ]
 
   return (
-    <div className="elder-home">
-      <header className="elder-header">
-        <button className="elder-profile-button" onClick={() => setShowProfile(true)} aria-label="查看我的资料">
-          <Portrait patient={patient} />
-          <span className="elder-greeting">
-            <strong>{greetingWord()}，{name}</strong>
-            <small>{todayHeading()}</small>
-          </span>
-          <ChevronRight />
-        </button>
-      <button className="assistant-card" onClick={onOpenChat} aria-label={`和${ASSISTANT_NAME}说话：${opening.bubble}`}>
-        <span className="assistant-figure">
-          <AssistantAvatar size={72} />
-
-        </span>
-        <span className="assistant-bubble">{opening.bubble}</span>
-        <span className="assistant-cta">问小安 <ChevronRight size={20} /></span>
-      </button>
-      </header>
-
-      <div className="today-columns">
-      <div>
-      <section className="elder-card">
-        <h2><Pill />今天的药<small>{slots.length > 0 && `已打卡 ${slots.filter(slot => slot.taken).length} / ${slots.length}`}</small></h2>
-        {slots.length ? (
-          <div className="med-list">
-            {slots.map((slot) => (
-              <button
-                key={slot.id}
-                className={`med-button ${slot.taken ? 'taken' : ''}`}
-                onClick={() => onToggleMed(slot.id, !slot.taken)}
-                aria-pressed={slot.taken}
-              >
-                <span className="med-time">{slot.time}</span>
-                <span className="med-name">{slot.med.name} <small>{slot.med.dose}</small></span>
-                <span className="med-state">{slot.taken ? '✓ 已吃' : '吃过打卡'}</span>
-              </button>
-            ))}
-          </div>
-        ) : (
-          <p className="elder-empty">家里人还没有设置用药清单。</p>
-        )}
-      </section>
-
-      <section className="elder-card">
-        <h2><Activity />今天的情况</h2>
-        <div className="today-grid">
-          {[...items, SLEEP_ITEM].map((item) => {
-            const value = shown(item)
-            return (
-              <button key={item.key} className={`today-item ${value ? '' : 'empty'}`} onClick={() => setEditing(item)}>
-                <span>{item.kind === 'bp' ? <HeartPulse /> : item.kind === 'sleep' ? <Moon /> : <Activity />}{item.label}</span>
-                <strong>{value || <><CirclePlus size={20} />记一下</>}</strong>
-              </button>
-            )
-          })}
+    <main className="daily">
+      <div className="daily-title"><h1>今天</h1><time dateTime={today}>{todayHeading()}</time></div>
+      {opening.urgent && <button className="urgent-note" onClick={onOpenChat}>{opening.text}</button>}
+      {next && <section className="medicine" aria-label="用药打卡">
+        <div className="med-details">
+          <div><Pill size={22}/> {next.time} <span>{current ? '用药打卡' : '已打卡 ' + taken + '/' + slots.length}</span></div>
+          <strong>{next.med.name}</strong> <span>{next.med.dose}</span>
         </div>
-        <p className="mood-question">今天心情怎么样？</p>
-        <div className="mood-row">
-          {MOODS.map((mood) => (
-            <button
-              key={mood.value}
-              className={`mood-button ${todayRow?.mood_response === mood.value ? 'selected' : ''}`}
-              onClick={() => onSetMood(mood.value)}
-              disabled={saving}
-              aria-pressed={todayRow?.mood_response === mood.value}
-            >
-              <span aria-hidden="true">{mood.face}</span>
-              {mood.label}
-            </button>
-          ))}
-        </div>
-      </section>
+        {current ? <button className="check-medicine" aria-pressed={current.taken}
+          onClick={() => current.taken ? setEditing({ undo: current }) : onToggleMed(current.id, true)}>
+          {current.taken ? <><Check size={20}/>已吃</> : '吃过了'}
+        </button> : <button className="check-medicine" onClick={() => setEditing('meds')}>看全部</button>}
+      </section>}
+      <div className="daily-actions">
+        {actions.map(([target, Icon, label, status, color]) =>
+          <button key={target.key || target} aria-label={status ? label + '，' + status : label} className={'daily-action ' + color} onClick={() => setEditing(target)}>
+            <Icon aria-hidden="true" />
+            <strong>{label}</strong>
+            {status && <span><Check size={18}/>{status}</span>}
+          </button>)}
       </div>
+      {others.length > 0 && <button className="more-items" onClick={() => setEditing(others.length === 1 ? others[0] : 'more')}>
+        <Plus />{others.length === 1 ? '记' + others[0].label : '更多记录项目'}<ChevronRight/>
+      </button>}
+      <button className="speak-now" onClick={onSpeak}>
+        {canTalk ? <><Mic/>点一下，和小安说话</> : <><Keyboard/>给小安打字</>}
+      </button>
 
-      <section className="elder-card">
-        <h2><Stethoscope />哪里不舒服？</h2>
-        {todaySymptoms.length > 0 && <p className="symptom-today">今天记了：{todaySymptoms.join('、')}</p>}
+      {editing?.kind && <RecordSheet item={editing} todayRow={todayRow} onSave={onSave} onClose={close} />}
+      {editing === 'more' && <Sheet label="更多记录项目" onClose={close}>
+        <h2>更多记录项目</h2>
+        {others.map(item => <button key={item.key} className="sheet-choice" onClick={() => setEditing(item)}>
+          {item.label}<span>{reading(item)}</span><ChevronRight/>
+        </button>)}
+        <button className="elder-secondary" onClick={close}>返回</button>
+      </Sheet>}
+      {editing === 'meds' && <Sheet label="今天的药" onClose={close}>
+        <h2>今天的药</h2>
+        {slots.map(slot => <button key={slot.id} className="sheet-choice" aria-pressed={slot.taken}
+          onClick={() => slot.taken ? setEditing({ undo: slot }) : onToggleMed(slot.id, true)}>
+          {slot.time} {slot.med.name} {slot.med.dose}<span>{slot.taken ? '已吃' : '吃过了'}</span>
+        </button>)}
+        <button className="elder-secondary" onClick={close}>完成</button>
+      </Sheet>}
+      {editing?.undo && <Sheet label="撤销打卡" onClose={close}>
+        <h2>刚才点错了吗？</h2>
+        <p>{editing.undo.time} 的{editing.undo.med.name}已打卡。</p>
+        <button className="elder-primary" onClick={() => { onToggleMed(editing.undo.id, false); close() }}>撤销打卡</button>
+        <button className="elder-secondary" onClick={close}>保留打卡</button>
+      </Sheet>}
+      {editing === 'mood' && <Sheet label="记心情" onClose={close}>
+        <h2>今天心情怎么样？</h2>
+        {moods.map(value => <button key={value} className="sheet-choice" disabled={saving}
+          aria-pressed={todayRow?.mood_response === value} onClick={() => save({ fields: { mood_response: value } })}>
+          {value}{todayRow?.mood_response === value && <Check/>}
+        </button>)}
+        {saveError && <p role="alert">{saveError}</p>}
+        <button className="elder-secondary" onClick={close}>取消</button>
+      </Sheet>}
+      {editing === 'symptoms' && <Sheet label="记录不舒服" onClose={close}>
+        <h2>哪里不舒服？</h2>
+        <p className="emergency-note">胸口痛、喘不上气、说话不清、手脚突然没力气，请马上拨打 120。</p>
+        {symptoms.length > 0 && <p>今天记了{symptoms.map(row => row.value_text).join('、')}</p>}
         <div className="symptom-grid">
-          {SYMPTOMS.map((symptom) => (
-            <button
-              key={symptom}
-              className={`symptom-chip ${picked.includes(symptom) ? 'selected' : ''}`}
-              aria-pressed={picked.includes(symptom)}
-              onClick={() => setPicked((current) => (current.includes(symptom) ? current.filter((item) => item !== symptom) : [...current, symptom]))}
-            >
-              {symptom}
-            </button>
-          ))}
+          {SYMPTOMS.map(symptom => <button key={symptom} aria-pressed={picked.includes(symptom)}
+            onClick={() => setPicked(current => current.includes(symptom) ? current.filter(value => value !== symptom) : [...current, symptom])}>
+            {symptom}
+          </button>)}
         </div>
         {saveError && <p role="alert">{saveError}</p>}
-        {picked.length > 0 && <button className="elder-primary" onClick={saveSymptoms} disabled={saving}>{saving ? '正在保存…' : `记下来：${picked.join('、')}`}</button>}
-        <button className="elder-secondary" onClick={onOpenChat}>别的不舒服，跟{ASSISTANT_NAME}说 →</button>
-        <p className="emergency-note">胸口痛、喘不上气、说话不清、手脚突然没力气，请马上拨打 120。</p>
-      </section>
-
-      </div>
-
-      {editing && <RecordSheet item={editing} todayRow={todayRow} onSave={onSave} onClose={() => setEditing(null)} />}
-
-      {showProfile && (
-          <Sheet label="我的资料" onClose={() => setShowProfile(false)}>
-            <h2>我的资料</h2>
-            <dl>
-              <div><dt>称呼</dt><dd>{name}</dd></div>
-              <div><dt>年龄</dt><dd>{patient.age_years ? `${patient.age_years} 岁` : '未记录'}</dd></div>
-              <div><dt>居住情况</dt><dd>{patient.living_arrangement || '未记录'}</dd></div>
-              <div><dt>过敏情况</dt><dd>{patient.allergy_status || '未记录'}</dd></div>
-              <div><dt>联系人</dt><dd>{patient.support_person || '未指定'}</dd></div>
-              <div><dt>分享给家人</dt><dd>{patient.sharing_preference || '未记录'}</dd></div>
-            </dl>
-            <button className="elder-primary" onClick={() => setShowProfile(false)}>关上</button>
-          </Sheet>
-      )}
-    </div>
+        <button className="elder-primary" disabled={saving || !picked.length} onClick={() => save({ symptoms: picked })}>
+          {saving ? '正在保存…' : '记下来'}
+        </button>
+        <button className="elder-secondary" onClick={onOpenChat}>其他情况，告诉小安</button>
+        <button className="elder-secondary" onClick={close}>返回</button>
+      </Sheet>}
+    </main>
   )
 }
