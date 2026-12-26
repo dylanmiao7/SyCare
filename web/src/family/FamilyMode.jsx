@@ -1,7 +1,8 @@
-import { Activity, ArrowLeft, ClipboardList, FileHeart, HeartPulse, MessageCircleHeart, Moon, Settings2, Users } from 'lucide-react'
+import { Activity, ChevronLeft, ChevronRight, ClipboardList, FileHeart, Bell, Pill, CalendarDays, Camera, Settings2, Users, Plus, Printer, HeartPulse } from 'lucide-react'
+import { trial } from '../lib/trial'
 import Portrait from '../elder/Portrait'
-import { useMemo, useState } from 'react'
-import { BloodPressureChart, InlineEmpty, PageHeading, StatCard } from './parts'
+import { useMemo, useState, useRef } from 'react'
+import { BloodPressureChart, InlineEmpty, Sections } from './parts'
 import { BP_RULES, answerQuestion } from '../lib/assistant'
 import { askAI } from '../lib/ai'
 import { average, dateLabel, daysBetween, displayPatientName, displayRecordSource, displayRecordText, hasBloodPressure, localDate, monthDay } from '../lib/format'
@@ -21,29 +22,37 @@ const NAV_ITEMS = [
 // 照护模式和老人模式共用长辈档案
 export default function FamilyMode(props) {
   const [section, setSection] = useState('daily')
+  const [visitTab, setVisitTab] = useState(0)
+  const scroll = useRef(null)
+  function go(id, tab = 0) {
+    setSection(id)
+    setVisitTab(tab)
+    clearAlerts()
+    scroll.current?.scrollTo(0, 0)
+  }
   const { patient, onExit, error, notice, clearAlerts } = props
 
   return (
     <div className="care-shell">
       <header className="care-header">
-        <button className="care-back" onClick={onExit}><ArrowLeft size={19} />老人模式</button>
+        <button className="care-back" onClick={onExit}><ChevronLeft size={22}/>长辈端</button>
         <strong>照护模式</strong>
         <span><Portrait patient={patient} />{displayPatientName(patient.display_name)}</span>
       </header>
 
-      <main className={`care-page care-${section}`}>
+      <main ref={scroll} className={`care-page care-${section}`}>
         {error && <div className="alert alert-error" role="alert"><span>!</span><div>{error}</div><button aria-label="关闭提示" onClick={clearAlerts}>×</button></div>}
         {notice && <div className="alert alert-success" role="status"><span>✓</span><div>{notice}</div><button aria-label="关闭提示" onClick={clearAlerts}>×</button></div>}
-        {section === 'daily' && <Daily {...props} />}
-        {section === 'visit' && <VisitAndRecords {...props} />}
+        {section === 'daily' && <Daily {...props} onRecords={() => go('visit', 1)} />}
+        {section === 'visit' && <VisitAndRecords {...props} tab={visitTab} setTab={setVisitTab} />}
         {section === 'people' && <Caregivers {...props} />}
         {section === 'settings' && <Settings {...props} />}
-        <footer className="page-footer"><span>课堂体验 · 只用模拟资料</span><span>记录帮助日常沟通，不用于诊断或治疗决策。</span></footer>
+        <footer className="page-footer"><span>模拟资料 · 仅用于沟通，不作诊疗依据</span></footer>
       </main>
 
       <nav className="care-tabs" aria-label="照护模式导航">
         {NAV_ITEMS.map((item) => (
-          <button key={item.id} aria-current={section === item.id ? 'page' : undefined} className={section === item.id ? 'active' : ''} onClick={() => { setSection(item.id); clearAlerts(); window.scrollTo(0, 0) }}>
+          <button key={item.id} aria-current={section === item.id ? 'page' : undefined} className={section === item.id ? 'active' : ''} onClick={() => go(item.id)}>
             <item.icon aria-hidden="true" size={23} />{item.label}
           </button>
         ))}
@@ -55,8 +64,9 @@ export default function FamilyMode(props) {
 const WEEKDAYS = ['周日', '周一', '周二', '周三', '周四', '周五', '周六']
 
 function Daily(props) {
-  const { patient, checkins, records } = props
+  const { checkins, records, onRecords } = props
   const [shown, setShown] = useState(7)
+  const [details, setDetails] = useState(false)
   const recent = checkins.slice(0, 7)
   const bpRows = recent.filter(hasBloodPressure)
   const sleepRows = recent.filter((row) => row.sleep_hours != null)
@@ -66,26 +76,26 @@ function Daily(props) {
 
   return (
     <>
-      <PageHeading eyebrow="每天看看" title={`${displayPatientName(patient.display_name)}的近况`} description="只整理已经记录的内容，空白不会按 0 计算。" />
-      <div className="stats-grid">
-        <StatCard icon={<HeartPulse size={21} />} tone="blue" label="最近血压" value={bpRows[0] ? `${bpRows[0].systolic_mmhg}/${bpRows[0].diastolic_mmhg}` : '暂无'} unit="" foot={bpRows[0] ? monthDay(bpRows[0].record_date) : '最近 7 条'} />
-        <StatCard icon={<Moon size={21} />} tone="violet" label="平均睡眠" value={sleepAverage == null ? '暂无' : sleepAverage.toFixed(1)} unit={sleepAverage == null ? '' : '小时'} foot={`${sleepRows.length} 天有记录`} />
-        <StatCard icon={<MessageCircleHeart size={21} />} tone="rose" label="想找人聊聊" value={`${talkDays} 天`} unit="" foot="最近 7 条" />
-        <StatCard icon={<FileHeart size={21} />} tone="green" label="病历" value={`${records.length} 份`} unit="" foot={unverified ? `${unverified} 份待核对` : '都已核对'} />
+      <h1>健康近况</h1>
+      {(bpRows.length > 0 || props.items.some(item => item.kind === 'bp')) && <BloodPressureChart rows={recent} />}
+      <div className="wellness">
+        <article><i className="health-art moon" aria-hidden="true"/><h2>平均睡眠</h2>
+          <strong>{sleepAverage == null ? '暂无' : sleepAverage.toFixed(1)}</strong>{sleepAverage != null && ' 小时'}
+          <small>{sleepRows.length} 天有记录</small>
+        </article>
+        <article><i className="health-art smile" aria-hidden="true"/><h2>想聊聊</h2>
+          <strong>{talkDays}</strong> 天<small>最近 {recent.length} 条记录</small>
+        </article>
       </div>
-      <div className="care-columns">
-      <div>
-      <ItemSummary {...props} />
-
-      {(bpRows.length > 0 || props.items.some((item) => item.kind === 'bp')) && <section className="panel chart-panel">
-        <div className="panel-heading"><div><h2>血压</h2><p>最近 7 条记录，虚线为高压 {BP_RULES.highSystolic}。只展示记录值，不作诊断。</p></div></div>
-        <BloodPressureChart rows={recent} />
-        <div className="chart-legend"><span><i className="legend-dot systolic" />高压</span><span><i className="legend-dot diastolic" />低压</span></div>
-      </section>}
-      </div>
-
-      <section className="panel">
-        <div className="panel-heading"><div><h2>每天的记录</h2><p>老人自己记的，或家属代录的。</p></div></div>
+      <div className="care-links">
+        <button aria-expanded={details} onClick={event => {
+          setDetails(!details)
+          if (!details) {
+            const trigger = event.currentTarget
+            requestAnimationFrame(() => trigger.scrollIntoView({ block: 'start' }))
+          }
+        }}><CalendarDays/>每天的记录<small>{checkins.length} 条</small><ChevronRight/></button>
+        {details && <section className="days">
         {checkins.length ? (
           <ul className="m-list day-list">
             {checkins.slice(0, shown).map((row) => {
@@ -111,25 +121,40 @@ function Daily(props) {
           </ul>
         ) : <InlineEmpty text="还没有每日记录。" />}
         {shown < checkins.length && <button className="button button-soft more-button" onClick={() => setShown(shown + 7)}>看更早的记录</button>}
-      </section>
+        </section>}
+        <button onClick={onRecords}><FileHeart/>病历夹<small>{records.length} 份{unverified > 0 && ` · ${unverified} 份待核对`}</small><ChevronRight/></button>
       </div>
+      <ItemSummary {...props}/>
     </>
   )
 }
 
 function Settings(props) {
-  return (
-    <>
-      <PageHeading eyebrow="家人或医生设置" title="设置" description="改完马上生效，老人那边会同步显示。" />
-      <div className="care-columns">
-        <ReminderSettings {...props} />
-        <div>
-          <MedList {...props} />
-          <ItemSettings {...props} />
-        </div>
-      </div>
+  const [tab, setTab] = useState(null)
+  const options = [
+    [Pill, '用药清单', `${props.meds.length} 种药品`, MedList],
+    [HeartPulse, '记录项目', `${props.items.length} 项测量`, ItemSettings],
+    [Bell, '小安提醒', `每天最多 ${props.reminderSettings?.maxPerDay ?? 3} 条`, ReminderSettings],
+  ]
+  if (tab != null) {
+    const Panel = options[tab][3]
+    return <>
+      <button className="back-settings" onClick={() => setTab(null)}><ChevronLeft/>全部设置</button>
+      <Panel {...props}/>
     </>
-  )
+  }
+  return <>
+    <h1>照护设置</h1>
+    <div className="profile-summary"><Portrait patient={props.patient}/>
+      <div><strong>{displayPatientName(props.patient.display_name)}</strong><small>模拟档案 · {props.patient.age_years} 岁</small></div>
+    </div>
+    <div className="care-links">
+      {options.map(([Icon, label, count], index) => <button key={label} onClick={() => setTab(index)}>
+        <Icon/>{label}<small>{count}</small><ChevronRight/>
+      </button>)}
+    </div>
+    <p className="care-hint">设置只保存在本机，更改后会同步到这台设备的长辈端。</p>
+  </>
 }
 
 // 小安主动提醒：哪些开、一天最多几条、夜里几点不打扰
@@ -141,6 +166,7 @@ function ReminderSettings({ reminderSettings: settings, onReminderSettingsChange
   const sentKeys = new Set(reminderLog.map((item) => item.key))
   const toggle = (key) => onChange({ ...settings, enabled: { ...settings.enabled, [key]: settings.enabled[key] === false } })
   const statusText = {
+    trial: '内测期间暂停主动提醒和系统通知。',
     granted: '这台手机已允许通知。',
     default: '这台手机还没允许通知，提醒只会出现在小安的对话里。',
     denied: '通知被拒绝了，需要在浏览器设置里允许这个网站发通知。',
@@ -207,7 +233,7 @@ function RecordCard({ record, onVerify, saving }) {
   const unverified = isUnverified(record)
   return (
     <article className={`panel record-card ${unverified ? 'record-unverified' : ''}`}>
-      <div className="record-icon">{isPhotoRecord(record) ? '📷' : '▤'}</div>
+      <div className="record-icon">{isPhotoRecord(record) ? <Camera/> : <FileHeart/>}</div>
       <div className="record-body">
         <div className="record-title-row">
           <div>
@@ -500,6 +526,13 @@ function buildVisitText({ patient, checkins, records, meds, questions, items, me
   ].filter((line) => line !== null).join('\n')
 }
 
+function DateChoice({ value, ...props }) {
+  return <span className="date-choice">
+    <CalendarDays size={18}/>{value ? dateLabel(value) : '选择日期'}
+    <input type="date" value={value} {...props}/>
+  </span>
+}
+
 function VisitAndRecords(props) {
   const { patient, checkins, records, meds, questions, items, measurements, onQuestionsChange, visitDate, onVisitDateChange } = props
   const today = localDate()
@@ -517,26 +550,22 @@ function VisitAndRecords(props) {
 
   return (
     <>
-      <PageHeading eyebrow="看病的时候用" title="复诊病历" description="整理上次就诊以来的记录，核对后打印或分享给医生。" action={<button className="button button-primary no-print" onClick={() => window.print()}>打印 / 保存 PDF</button>} />
-      <div className="care-columns">
-      <div>
+      <h1 className="no-print">复诊病历</h1>
+      <Sections options={['复诊准备', '病历夹', '照护问答']} value={props.tab} onChange={props.setTab}/>
+      <div hidden={props.tab !== 0}>
       <section className="panel visit-panel no-print">
-        <label className="field"><span>下次复诊日期</span><input type="date" min={localDate()} value={visitDate} onChange={(event) => onVisitDateChange(event.target.value)} /></label>
+        <label className="field"><span>下次复诊日期</span><DateChoice aria-label="下次复诊日期" min={localDate()} value={visitDate} onChange={(event) => onVisitDateChange(event.target.value)} /></label>
         <p>{visitDate ? `还有 ${daysBetween(localDate(), visitDate)} 天。` : '还没有设置。'}复诊前 7 天，小安会主动问老人有什么想问医生的。</p>
       </section>
       <div className="summary-toolbar no-print">
-        <label>从 <input type="date" value={from} max={today} onChange={(event) => { setFrom(event.target.value); setEdited(null) }} /> 到今天{lastVisit ? `（上次就诊：${monthDay(lastVisit)}）` : ''}</label>
+        <label>起始日期 <DateChoice aria-label="起始日期" value={from} max={today} onChange={(event) => { setFrom(event.target.value); setEdited(null) }} /></label>
         <button className="text-button" onClick={() => setEdited(null)}>重新整理</button>
       </div>
       <section className="panel summary-panel">
-        <div className="summary-paper-head"><div className="paper-logo">S</div><div><strong>复诊准备</strong><span>SyCare · 请核对后使用</span></div><span className="paper-date">整理日期 {dateLabel(today)}</span></div>
-        <textarea aria-label="复诊准备内容" value={text} onChange={(event) => setEdited(event.target.value)} rows="22" /><div className="print-text">{text}</div>
-        <div className="form-actions no-print"><span>文字可以修改。打印前请核对日期、读数和来源。</span><button className="button button-outline" onClick={copy}>复制文字</button></div>
+        <div className="summary-paper-head"><ClipboardList/><div><strong>复诊准备</strong><span>SyCare · 请核对后使用</span></div><span className="paper-date">{dateLabel(today)}</span></div>
+        <textarea aria-label="复诊准备内容" value={text} onChange={(event) => setEdited(event.target.value)} rows="8" /><div className="print-text">{text}</div>
+        <div className="form-actions no-print"><button className="button button-primary" onClick={() => window.print()}><Printer size={18}/>打印 / 存 PDF</button><button className="button button-outline" onClick={copy}>复制文字</button></div>
       </section>
-
-      </div>
-      <div>
-      <CaregiverAsk {...props} />
 
       {questions.length > 0 && (
         <section className="panel no-print question-panel">
@@ -550,9 +579,9 @@ function VisitAndRecords(props) {
         </section>
       )}
 
-      <Records {...props} />
       </div>
-      </div>
+      <div hidden={props.tab !== 1}><Records {...props}/></div>
+      <div hidden={props.tab !== 2}><CaregiverAsk {...props}/></div>
     </>
   )
 }
@@ -581,7 +610,7 @@ function CaregiverAsk({ patient, checkins, records, slots, items, measurements }
       <div className="panel-heading"><div><h2>照护问答</h2><p>问记录里的细节。AI 只整理记录，不诊断、不建议调药，请以原件和医生判断为准。</p></div></div>
       <form className="ask-form" onSubmit={(event) => { event.preventDefault(); ask() }}>
         <input value={question} maxLength="300" placeholder="例如：空腹血糖有几次偏低？" onChange={(event) => setQuestion(event.target.value)} />
-        <button className="button button-primary" type="submit" disabled={!question.trim() || thinking}>{thinking ? '正在整理…' : '提问'}</button>
+        <button className="button button-primary" type="submit" disabled={!question.trim() || thinking}>{thinking ? '整理中' : '提问'}</button>
       </form>
       <div className="ask-samples">
         {SAMPLE_QUESTIONS.map((sample) => <button key={sample} className="button button-soft" onClick={() => ask(sample)} disabled={thinking}>{sample}</button>)}
@@ -590,7 +619,7 @@ function CaregiverAsk({ patient, checkins, records, slots, items, measurements }
         <div className="ask-answer" key={item.id}>
           <strong>问：{item.question}</strong>
           <p>{item.text}</p>
-          {item.offline && <small className="muted">AI 暂时连不上，这是按规则整理的回答。</small>}
+          {item.offline && <small className="muted">{trial ? '内测使用本机规则整理记录。' : '这是按规则整理的回答。'}</small>}
         </div>
       ))}
     </section>
@@ -602,6 +631,8 @@ const EMPTY_CAREGIVER = { name: '', relation: '', phone: '' }
 
 function Caregivers(props) {
   const { patient, caregivers, onCaregiversChange, contactLog, onContactLogChange, outbox } = props
+  const [tab, setTab] = useState(0)
+  const [adding, setAdding] = useState(false)
   const [form, setForm] = useState(EMPTY_CAREGIVER)
   const [editingId, setEditingId] = useState(null)
   const [formError, setFormError] = useState('')
@@ -619,12 +650,14 @@ function Caregivers(props) {
       ? caregivers.map((item) => (item.id === editingId ? { ...item, ...person } : item))
       : [...caregivers, { id: crypto.randomUUID(), ...person }])
     setForm(EMPTY_CAREGIVER)
+    setAdding(false)
     setEditingId(null)
     setFormError('')
   }
 
   const startEdit = (person) => {
     setForm({ name: person.name, relation: person.relation, phone: person.phone })
+    setAdding(true)
     setEditingId(person.id)
     setFormError('')
   }
@@ -650,12 +683,13 @@ function Caregivers(props) {
 
   return (
     <>
-      <PageHeading eyebrow="联系家人" title="照护人" description={`${displayPatientName(patient.display_name)}的照护人和联系记录。演示版请填虚构号码，这些内容只存在这台手机上。`} />
-
-      <section className="panel">
-        <div className="panel-heading"><div><h2>照护人名单</h2></div></div>
+      <h1>照护人</h1>
+      <Sections options={['联系人', '通信记录', '短信提醒']} value={tab} onChange={setTab}/>
+      <section className="panel" hidden={tab !== 0}>
+        <div className="panel-heading"><div><h2>{displayPatientName(patient.display_name)}的照护人</h2><p>仅保存在本机，请使用虚构号码。</p></div></div>
         {caregivers.length ? caregivers.map((person) => (
           <div className="caregiver-row" key={person.id}>
+            <Users/>
             <div>
               <strong>{person.name}</strong>{person.relation && <small className="muted"> {person.relation}</small>}
               {person.phone ? <a href={`tel:${person.phone}`}>{person.phone}</a> : <span className="muted">还没有填联系方式</span>}
@@ -666,16 +700,18 @@ function Caregivers(props) {
             </span>
           </div>
         )) : <InlineEmpty text="还没有登记照护人。" />}
+        {!adding ? <button className="button button-soft add-person" onClick={() => setAdding(true)}><Plus size={20}/>添加照护人</button> :
         <form className="med-form" onSubmit={saveCaregiver}>
           <label className="field"><span>姓名</span><input value={form.name} placeholder="例如：王女士" onChange={(event) => setForm({ ...form, name: event.target.value })} /></label>
           <label className="field"><span>关系</span><input value={form.relation} placeholder="例如：女儿" onChange={(event) => setForm({ ...form, relation: event.target.value })} /></label>
           <label className="field"><span>联系方式</span><input inputMode="tel" value={form.phone} placeholder="电话号码" onChange={(event) => setForm({ ...form, phone: event.target.value })} /></label>
           <button className="button button-primary" type="submit">{editingId ? '保存修改' : '添加'}</button>
-        </form>
+          <button type="button" className="button button-soft" onClick={() => { setAdding(false); setForm(EMPTY_CAREGIVER); setEditingId(null); setFormError('') }}>取消</button>
+        </form>}
         {formError && <p className="form-error">{formError}</p>}
       </section>
 
-      <section className="panel contact-history">
+      <section className="panel contact-history" hidden={tab !== 1}>
         <div className="panel-heading"><div><h2>通信记录</h2><p>打过电话、见过面可以记在这里；短信提醒也会列在这里。</p></div></div>
         {caregivers.length > 0 && (
           <form className="med-form" onSubmit={addEntry}>
@@ -693,7 +729,7 @@ function Caregivers(props) {
         )) : <InlineEmpty text="还没有通信记录。" />}
       </section>
 
-      <Reminders {...props} />
+      <div hidden={tab !== 2}><Reminders {...props} /></div>
     </>
   )
 }

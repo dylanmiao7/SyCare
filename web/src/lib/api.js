@@ -1,8 +1,11 @@
-import seed from 'virtual:demo'
+import { trial, storagePrefix } from './trial'
 import { PHOTO_SOURCE, VERIFIED } from './recordLabels'
 
 export async function request(action, patientId, details = {}) {
-  if (__LOCAL_DEMO__) return localRequest(action, patientId, details)
+  if (trial || __LOCAL_DEMO__) {
+    const { default: seed } = await import('virtual:demo')
+    return localRequest(seed, action, patientId, details)
+  }
   const response = await fetch('/api/sycare', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -14,10 +17,10 @@ export async function request(action, patientId, details = {}) {
 }
 
 // 静态演示和共享数据库互不切换，网络错误不会让记录悄悄改存到本机。
-function localRequest(action, id, { row, recordId }) {
+function localRequest(seed, action, id, { row, recordId }) {
   if (action === 'patients') return seed.patients
   if (action === 'ask') return {}
-  const key = 'sycare:demo:' + id
+  const key = storagePrefix + 'demo:' + id
   const recent = list => list.filter(item => item.patient_id === id).sort((a, b) => b.record_date.localeCompare(a.record_date))
   const data = JSON.parse(localStorage.getItem(key)) || {
     checkins: recent(seed.daily_checkins), records: recent(seed.medical_records), measurements: [],

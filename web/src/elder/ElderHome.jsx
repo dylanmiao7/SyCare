@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { Activity, Check, ChevronRight, HeartPulse, Keyboard, Mic, Moon, Pill, Plus, Smile, Stethoscope } from 'lucide-react'
+import { Activity, Check, ChevronRight, Keyboard, Mic, Pill, Plus } from 'lucide-react'
+import AssistantAvatar from './AssistantAvatar'
 import Sheet from './Sheet'
 import RecordSheet from './RecordSheet'
 import { hasBloodPressure, localDate, todayHeading } from '../lib/format'
@@ -41,19 +42,19 @@ export default function ElderHome({ todayRow, slots, items, measurements, openin
   }
 
   const actions = [
-    ...(first ? [[first, first.kind === 'bp' ? HeartPulse : Activity, '记' + first.label, reading(first), 'pulse']] : []),
-    [sleep, Moon, '记睡眠', reading(sleep), 'moon'],
-    ['mood', Smile, '记心情', todayRow?.mood_response, 'smile'],
-    ['symptoms', Stethoscope, '不舒服', symptoms.length ? '已记录' : '', 'health'],
+    ...(first ? [[first, first.kind === 'bp' ? null : Activity, '记' + first.label, reading(first), 'pulse']] : []),
+    [sleep, null, '记睡眠', reading(sleep), 'moon'],
+    ['mood', null, '记心情', todayRow?.mood_response, 'smile'],
+    ['symptoms', null, '不舒服', symptoms.length ? '已记录' : '', 'health'],
   ]
 
   return (
     <main className="daily">
-      <div className="daily-title"><h1>今天</h1><time dateTime={today}>{todayHeading()}</time></div>
+      <div className="daily-title"><h1>今日健康</h1><time dateTime={today}>{todayHeading()}</time></div>
       {opening.urgent && <button className="urgent-note" onClick={onOpenChat}>{opening.text}</button>}
-      {next && <section className="medicine" aria-label="用药打卡">
+      {next && <section className={`medicine ${current?.taken ? 'taken' : ''}`} aria-label="用药打卡">
         <div className="med-details">
-          <div><Pill size={22}/> {next.time} <span>{current ? '用药打卡' : '已打卡 ' + taken + '/' + slots.length}</span></div>
+          <div><Pill size={22}/><span>{current ? '用药打卡' : '已打卡 ' + taken + '/' + slots.length}</span><time>{next.time}</time></div>
           <strong>{next.med.name}</strong> <span>{next.med.dose}</span>
         </div>
         {current ? <button className="check-medicine" aria-pressed={current.taken}
@@ -64,7 +65,7 @@ export default function ElderHome({ todayRow, slots, items, measurements, openin
       <div className="daily-actions">
         {actions.map(([target, Icon, label, status, color]) =>
           <button key={target.key || target} aria-label={status ? label + '，' + status : label} className={'daily-action ' + color} onClick={() => setEditing(target)}>
-            <Icon aria-hidden="true" />
+            {Icon ? <Icon aria-hidden="true" /> : <i className={`health-art ${color}`} aria-hidden="true"/>}
             <strong>{label}</strong>
             {status && <span><Check size={18}/>{status}</span>}
           </button>)}
@@ -73,7 +74,9 @@ export default function ElderHome({ todayRow, slots, items, measurements, openin
         <Plus />{others.length === 1 ? '记' + others[0].label : '更多记录项目'}<ChevronRight/>
       </button>}
       <button className="speak-now" onClick={onSpeak}>
-        {canTalk ? <><Mic/>和小安说话</> : <><Keyboard/>给小安打字</>}
+        <AssistantAvatar size={72}/>
+        {canTalk ? '和小安说话' : '给小安打字'}
+        <span>{canTalk ? <Mic/> : <Keyboard/>}</span>
       </button>
 
       {editing?.kind && <RecordSheet item={editing} todayRow={todayRow} onSave={onSave} onClose={close} />}

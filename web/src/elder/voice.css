@@ -3,7 +3,7 @@
   min-height: 48px; border: 0; border-radius: 16px; background: var(--accent-soft);
   color: var(--accent); font-weight: 600; font-size: 18px;
 }
-.elder-shell .voice-settings { padding: 0 10px; gap: 0; font-size: 18px; background: transparent; margin-left: auto; }
+.elder-shell .voice-settings { padding: 0 10px; gap: 0; font-size: 18px; background:#ffffffb8; margin-left:auto; border-radius:24px; }
 .voice-settings svg { margin-right: 7px; }
 .speech-options { display: grid; gap: 18px; text-align: left; }
 .speech-options header, .speech-options footer, .speech-options fieldset div {
@@ -25,6 +25,6 @@
 .speech-options [aria-pressed=true], .speech-options footer button:last-child { background: var(--accent); color: white; }
 .speech-options button:hover, .voice-settings:hover { filter: brightness(.95); }
 .voice-error { align-self: center; padding: 8px 12px; border-radius: 12px; background: #fff; color: var(--elder-red); font-size: 17px; }
-.speech-options .auto-speak i { border-radius: 30px; background: #78847f; }
+.speech-options .auto-speak i { border-radius: 30px; background: #74809a; }
 .speech-options .auto-speak i::before { content: ''; display: block; background: white; border-radius: 50%; }
 @media (max-height: 690px) { .speech-options { gap: 12px; } }

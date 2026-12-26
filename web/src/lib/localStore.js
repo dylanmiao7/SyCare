@@ -4,7 +4,7 @@
 import { defaultItems } from './items'
 import { DEFAULT_REMINDER_SETTINGS } from './reminders'
 
-const PREFIX = 'sycare:'
+import { storagePrefix as PREFIX } from './trial'
 
 function read(key, fallback) {
   try {

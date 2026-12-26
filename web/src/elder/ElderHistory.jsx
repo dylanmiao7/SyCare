@@ -1,9 +1,11 @@
 import { useState } from 'react'
-import { CalendarDays, ChevronLeft, ChevronRight, Users, Bell } from 'lucide-react'
+import { HeartPulse, Moon, Smile, MessageCircle, Activity, StickyNote, CalendarDays, ChevronLeft, ChevronRight, Users, Bell } from 'lucide-react'
 import { hasBloodPressure, localDate, monthDay } from '../lib/format'
 import { SYMPTOM_KEY, formatValue } from '../lib/items'
 import Sheet from './Sheet'
 import NotifyCard from './NotifyCard'
+
+const symbols = { 血压: HeartPulse, 睡眠: Moon, 心情: Smile, 备注: StickyNote, 想聊聊: MessageCircle }
 
 export default function ElderHistory({ onToday, checkins, items, measurements, notifyStatus, onEnableNotifications, onOpenFamily }) {
   const [selected, setSelected] = useState('')
@@ -45,7 +47,10 @@ export default function ElderHistory({ onToday, checkins, items, measurements, n
           </select>
         </label>
         <dl>
-          {lines.map(([key, value]) => <div key={key}><dt>{key}</dt><dd>{value}</dd></div>)}
+          {lines.map(([key, value]) => {
+            const Icon = symbols[key] || Activity
+            return <div key={key}><dt><Icon size={21}/>{key}</dt><dd>{value}</dd></div>
+          })}
         </dl>
         {!lines.length && <p>这天没有填写具体内容。</p>}
         <div className="paging">
@@ -54,7 +59,7 @@ export default function ElderHistory({ onToday, checkins, items, measurements, n
         </div>
       </section> : <button className="elder-primary" onClick={onToday}>记下今天的情况</button>}
       <section className="record-options">
-        {notifyStatus !== 'granted' && <button onClick={() => setNotifications(true)}><Bell/>打开提醒<ChevronRight/></button>}
+        {notifyStatus !== 'granted' && notifyStatus !== 'trial' && <button onClick={() => setNotifications(true)}><Bell/>打开提醒<ChevronRight/></button>}
         <button onClick={onOpenFamily}><Users/>照护模式<ChevronRight/></button>
       </section>
       {notifications && <Sheet label="提醒设置" onClose={() => setNotifications(false)}>

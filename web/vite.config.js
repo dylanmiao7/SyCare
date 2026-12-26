@@ -11,11 +11,12 @@ export default defineConfig(({ mode, command }) => {
   const local = command === 'serve' ? !env.DATABASE_URL : base !== '/'
   return {
     base,
+    build: { rollupOptions: { input: ['index.html', 'trial/index.html'] } },
     define: { __LOCAL_DEMO__: JSON.stringify(local) },
     plugins: [react(), {
       name: 'sycare-data',
       resolveId(id) { if (id === 'virtual:demo') return '\0virtual:demo' },
-      load(id) { if (id === '\0virtual:demo') return 'export default ' + JSON.stringify(local ? readSeed() : null) },
+      load(id) { if (id === '\0virtual:demo') return 'export default ' + JSON.stringify(readSeed()) },
       configureServer(server) {
         if (local) return
         const pool = new pg.Pool({ connectionString: env.DATABASE_URL, connectionTimeoutMillis: 12000 })

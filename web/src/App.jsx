@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { trial, resetTrial } from './lib/trial'
 import { request } from './lib/api'
 import { BookOpen, ChevronDown, House, MessageCircleMore } from 'lucide-react'
 import Sheet from './elder/Sheet'
@@ -142,7 +143,7 @@ function App() {
   // 主动提醒：打开时、每分钟、切回网页时，按规则看看有没有该说的话
   const reminderCheck = useRef(() => {})
   reminderCheck.current = () => {
-    if (!patient || !reminderSettings || loadedPatientId !== patientId || inQuietHours(reminderSettings)) return
+    if (trial || !patient || !reminderSettings || loadedPatientId !== patientId || inQuietHours(reminderSettings)) return
     const due = dueReminders({ checkins, measurements, items, lastChatDate: getLastChatDate(patient.patient_id) })
     const next = nextReminder(due, reminderSettings, getReminderLog(patient.patient_id, today))
     if (!next) return
@@ -388,7 +389,7 @@ function App() {
           <Portrait patient={patient} />
           {displayPatientName(patient.display_name)}<ChevronDown size={20}/>
         </button>}
-        <small>{__LOCAL_DEMO__ ? '本地演示' : '模拟数据'}</small>
+        <small>{trial ? '内测' : '模拟数据'}</small>
         <VoiceSettings auto={autoSpeak} settings={speech}
           onAuto={value => { saveAutoSpeak(value); setAutoSpeak(value) }}
           onChange={value => { saveVoiceSettings(value); setSpeech(value) }} />
@@ -402,6 +403,7 @@ function App() {
       </Sheet>}
       {profile && !showInstall && <Sheet label="我的资料" onClose={() => setProfile(false)}>
         <h2>我的资料</h2>
+        {trial && <button className="elder-secondary" onClick={resetTrial}>重置内测</button>}
         <label>切换模拟档案
           <select aria-label="切换长辈" value={patientId} onChange={event => {
             setProfile(false)
