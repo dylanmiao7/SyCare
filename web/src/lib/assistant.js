@@ -322,6 +322,7 @@ export function openingLine({ patient, todayRow, slots, visitDate, questions, to
   const dueSlot = slots.find((slot) => !slot.taken && slot.time <= clock)
   if (dueSlot) {
     return {
+      topic: 'medicine',
       bubble: `${dueSlot.time} 的${dueSlot.med.name}吃了吗？`,
       text: `${dueSlot.time} 的${dueSlot.med.name}吃了吗？吃过了，点一下"今天"页的打卡按钮，或者直接告诉我"吃过了"。`,
     }
@@ -329,12 +330,14 @@ export function openingLine({ patient, todayRow, slots, visitDate, questions, to
   const tracksBp = items.some((item) => item.kind === 'bp')
   if (tracksBp && !hasBloodPressure(todayRow)) {
     return {
+      topic: 'bp',
       bubble: '今天量血压了吗？',
       text: `今天量血压了吗？量好了直接告诉我就行，比如"高压 130，低压 80，心跳 70"，也可以在"今天"页点"血压"自己填。${SAFETY_TEXT.measure}`,
     }
   }
   if (hasBloodPressure(todayRow) && (todayRow.systolic_mmhg >= BP_RULES.urgentSystolic || todayRow.diastolic_mmhg >= BP_RULES.urgentDiastolic)) {
     return {
+      urgent: true,
       bubble: '刚才血压偏高，休息后再量一次吧',
       text: `今天记的血压是 ${todayRow.systolic_mmhg}/${todayRow.diastolic_mmhg}，偏高。休息 5 分钟后再量一次，量好了告诉我。如果有剧烈头痛、胸痛、气短、说话不清或手脚无力，请马上拨打 120。`,
     }
@@ -347,13 +350,14 @@ export function openingLine({ patient, todayRow, slots, visitDate, questions, to
     }
   }
   if (!todayRow?.mood_response) {
-    return { bubble: '今天心情怎么样？', text: '今天心情怎么样？昨晚睡了几个小时？随便说说就行。' }
+    return { topic: 'mood', bubble: '今天心情怎么样？', text: '今天心情怎么样？昨晚睡了几个小时？随便说说就行。' }
   }
   if (visitDate && daysBetween(today, visitDate) >= 0 && daysBetween(today, visitDate) <= 7 && !questions.length) {
     return {
+      topic: 'visit',
       bubble: '快复诊了，有想问医生的吗？',
       text: `${monthDay(visitDate)}要去复诊。您有什么想问医生的吗？告诉我"我想问医生：……"，我帮您记下来，到时候一起带去。`,
     }
   }
-  return { bubble: '今天都记好啦', text: `今天都记好啦，谢谢您，${displayPatientName(patient.display_name)}。有什么想问的吗？` }
+  return { topic: 'done', bubble: '今天都记好啦', text: `今天都记好啦，谢谢您，${displayPatientName(patient.display_name)}。有什么想问的吗？` }
 }

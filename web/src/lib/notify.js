@@ -13,6 +13,7 @@ const isIOS = () => /iPhone|iPad|iPod/.test(navigator.userAgent)
 // unsupported：这个浏览器不能发通知；needs-install：iPhone 要先"添加到主屏幕"
 // default：还没问过；granted：已允许；denied：被拒绝了
 export function notificationStatus() {
+  if (location.protocol === 'file:') return 'unsupported'
   if (!('Notification' in window) || !('serviceWorker' in navigator)) {
     return isIOS() && !isStandalone() ? 'needs-install' : 'unsupported'
   }

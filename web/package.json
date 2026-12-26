@@ -8,7 +8,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "db:import": "node server/import.js",
-    "test": "node --test server/api.test.js"
+    "test": "node --test server/api.test.js src/lib/voice.test.js"
   },
   "dependencies": {
     "csv-parse": "^7.0.3",

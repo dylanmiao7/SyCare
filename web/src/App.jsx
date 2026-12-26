@@ -1,9 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { request } from './lib/api'
+import { BookOpen, ChevronDown, House, MessageCircleMore } from 'lucide-react'
+import brandIcon from '/icon.svg?inline'
+import Portrait from './elder/Portrait'
+import VoiceSettings from './elder/VoiceSettings'
 import { displayPatientName, localDate } from './lib/format'
 import { ASSISTANT_NAME, openingLine } from './lib/assistant'
 import {
-  addReminderLog, getCaregivers, getContactLog, getDoctorQuestions, getItemConfig, getLastChatDate, getMedLog, getMedications, getReminderLog, getReminderSettings,
+  addReminderLog, getAutoSpeak, saveAutoSpeak, getVoiceSettings, saveVoiceSettings, getCaregivers, getContactLog, getDoctorQuestions, getItemConfig, getLastChatDate, getMedLog, getMedications, getReminderLog, getReminderSettings,
   getSmsOutbox, getSmsSettings, getVisitDate, medSlots, queueSms,
   saveCaregivers, saveContactLog, saveDoctorQuestions, saveItemConfig, saveLastChatDate, saveMedications, savePhoto, saveReminderSettings, saveSmsSettings,
   saveVisitDate, setMedTaken,
@@ -55,6 +59,8 @@ function App() {
   const items = useMemo(() => resolveItems(itemConfig), [itemConfig])
   const slots = useMemo(() => medSlots(meds).map((slot) => ({ ...slot, taken: Boolean(medLog[slot.id]) })), [meds, medLog])
 
+  const [autoSpeak, setAutoSpeak] = useState(getAutoSpeak)
+  const [speech, setSpeech] = useState(getVoiceSettings)
   const activePatient = useRef('')
   const loadPatients = useCallback(async () => {
     try {
@@ -87,6 +93,8 @@ function App() {
     activePatient.current = patientId
     loadPatientData(patientId)
   }, [patientId, loadPatientData])
+  useEffect(() => { window.scrollTo(0, 0) }, [elderPage, mode])
+
   useEffect(() => {
     if (!patient) return
     setMeds(getMedications(patient))
@@ -355,7 +363,37 @@ function App() {
   }
 
   return (
-    <div className="elder-shell">
+    <div className={`elder-shell page-${elderPage}`}>
+      <header className="site-header">
+        <div className="site-inner">
+          <div className="wordmark">
+            <img alt="" src={brandIcon} />SyCare
+            <small>{__LOCAL_DEMO__ ? '本地演示' : '模拟数据'}</small>
+          </div>
+          <nav className="elder-tabs" aria-label="老人模式导航">
+            {[
+              ['today', '今天', House], ['chat', '问' + ASSISTANT_NAME, MessageCircleMore], ['history', '我的记录', BookOpen],
+            ].map(([id, title, Icon]) => (
+              <button key={id} aria-current={elderPage === id ? 'page' : undefined} onClick={() => {
+                setElderPage(id)
+                if (id === 'chat') setReminderBanner(null)
+              }}><Icon aria-hidden="true" />{title}</button>
+            ))}
+          </nav>
+          <div className="site-actions">
+            <VoiceSettings auto={autoSpeak} settings={speech}
+              onAuto={value => { saveAutoSpeak(value); setAutoSpeak(value) }}
+              onChange={value => { saveVoiceSettings(value); setSpeech(value) }} />
+            <label className="profile-picker">
+              <Portrait patient={patient} />
+              <span>{displayPatientName(patient.display_name)}</span><ChevronDown size={18} />
+              <select aria-label="切换长辈" value={patientId} onChange={(event) => changePatient(event.target.value)}>
+                {patients.map(item => <option key={item.patient_id} value={item.patient_id}>{displayPatientName(item.display_name)} · {item.patient_id}</option>)}
+              </select>
+            </label>
+          </div>
+        </div>
+      </header>
       {error && <div className="elder-alert" role="alert">{error}<button onClick={clearAlerts} aria-label="关闭提示">×</button></div>}
       {notice && <div className="elder-alert ok" role="status">{notice}<button onClick={clearAlerts} aria-label="关闭提示">×</button></div>}
       {reminderBanner && elderPage !== 'chat' && (
@@ -381,6 +419,7 @@ function App() {
       )}
       {elderPage === 'history' && (
         <ElderHistory
+          onToday={() => setElderPage('today')}
           checkins={checkins}
           items={items}
           measurements={measurements}
@@ -392,6 +431,9 @@ function App() {
       {loadedPatientId === patientId && (
         <ElderChat
           key={patientId}
+          autoSpeak={autoSpeak}
+          speech={speech}
+          onToday={() => setElderPage('today')}
           hidden={elderPage !== 'chat'}
           patient={patient}
           context={{ patient, checkins, records, todayRow, slots, items, measurements }}
@@ -405,20 +447,6 @@ function App() {
           onAddDoctorQuestion={addDoctorQuestion}
         />
       )}
-      <nav className="elder-tabs" aria-label="老人模式导航">
-        <button className={elderPage === 'today' ? 'active' : ''} onClick={() => setElderPage('today')}><span aria-hidden="true">☀</span>今天</button>
-        <button className={elderPage === 'chat' ? 'active' : ''} onClick={() => { setElderPage('chat'); setReminderBanner(null) }}><span aria-hidden="true">💬</span>问{ASSISTANT_NAME}</button>
-        <button className={elderPage === 'history' ? 'active' : ''} onClick={() => setElderPage('history')}><span aria-hidden="true">▤</span>我的记录</button>
-      </nav>
-      <footer className="demo-bar">
-        <span>课堂演示 · 只用模拟资料</span>
-        <label>
-          切换长辈
-          <select value={patientId} onChange={(event) => changePatient(event.target.value)}>
-            {patients.map((item) => <option key={item.patient_id} value={item.patient_id}>{displayPatientName(item.display_name)}</option>)}
-          </select>
-        </label>
-      </footer>
     </div>
   )
 }

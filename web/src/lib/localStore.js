@@ -169,3 +169,12 @@ export function queueSms(patientId, text) {
   write(`outbox:${patientId}`, outbox.slice(0, 20))
 }
 
+
+export function getVoiceSettings() {
+  const { voice, rate } = read('speech', {}) || {}
+  return { voice: typeof voice === 'string' ? voice : '', rate: [0.85, 1, 1.15].includes(rate) ? rate : 1 }
+}
+
+export function saveVoiceSettings(value) {
+  return write('speech', value)
+}

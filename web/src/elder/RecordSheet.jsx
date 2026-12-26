@@ -1,3 +1,4 @@
+import Sheet from './Sheet'
 import { useState } from 'react'
 import { IMPLAUSIBLE_TEXT, SAFETY_TEXT, checkBloodPressure, safetyAfterSave } from '../lib/assistant'
 import { checkValue } from '../lib/items'
@@ -19,6 +20,7 @@ export default function RecordSheet({ item, todayRow, onSave, onClose }) {
       const sys = Number(values.sys)
       const dia = Number(values.dia)
       if (!values.sys || !values.dia) return { missing: '请把高压和低压都填上。' }
+      if (![values.sys, values.dia, values.pulse || '0'].every(n => /^\d+$/.test(n))) return { missing: '请填写整数。' }
       const fields = { systolic_mmhg: sys, diastolic_mmhg: dia }
       if (values.pulse) fields.pulse_bpm = Number(values.pulse)
       return { entry: { fields }, implausible: checkBloodPressure(fields).implausible }
@@ -28,6 +30,7 @@ export default function RecordSheet({ item, todayRow, onSave, onClose }) {
     }
     if (values.value === undefined || values.value === '') return { missing: `请填上${item.label}的数字。` }
     const value = Number(values.value)
+    if (!values.value.trim() || !Number.isFinite(value)) return { missing: '请填写数字。' }
     return { entry: { measures: [{ item, value, tag }] }, implausible: Boolean(checkValue(item, value).implausible) }
   }
 
@@ -50,8 +53,8 @@ export default function RecordSheet({ item, todayRow, onSave, onClose }) {
   }
 
   return (
-    <div className="sheet-backdrop" onClick={onClose}>
-      <section className="profile-sheet record-sheet" onClick={(event) => event.stopPropagation()} role="dialog" aria-label={`记${item.label}`}>
+    <Sheet label={`记${item.label}`} onClose={onClose}>
+      <div className="record-sheet">
         {result ? (
           <>
             <h2>记好了</h2>
@@ -97,7 +100,7 @@ export default function RecordSheet({ item, todayRow, onSave, onClose }) {
             <button className="elder-secondary" type="button" onClick={onClose}>不填了</button>
           </form>
         )}
-      </section>
-    </div>
+      </div>
+    </Sheet>
   )
 }

@@ -1,3 +1,4 @@
+import { Bell } from 'lucide-react'
 // 老人端"让小安提醒您"：打开手机通知。浏览器要求必须由老人自己点一下才能弹出授权
 export default function NotifyCard({ status, onEnable }) {
   if (status === 'granted') return null
@@ -9,7 +10,7 @@ export default function NotifyCard({ status, onEnable }) {
   }[status]
   return (
     <section className="elder-card notify-card">
-      <h2>🔔 让小安提醒您</h2>
+      <h2><Bell />让小安提醒您</h2>
       <p>{text}</p>
       {status === 'default' && <button className="elder-primary" onClick={onEnable}>打开提醒</button>}
     </section>

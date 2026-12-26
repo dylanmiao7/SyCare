@@ -37,7 +37,12 @@ export function greetingWord() {
   return '晚上好'
 }
 
+// 演示界面使用亲切的称呼。档案编号和数据库原名保持不变。
+const aliases = ['王奶奶', '李阿姨', '陈奶奶', '林老师', '张爷爷', '刘爷爷', '周老师', '赵叔叔', '吴老师', '黄爷爷', '孙阿姨', '杨阿姨']
+
 export function displayPatientName(value) {
+  const demo = value?.match(/^模拟老人(\d{3})$/)
+  if (demo && aliases[Number(demo[1]) - 1]) return aliases[Number(demo[1]) - 1]
   return (value || '').replace(/^模拟\s*/, '') || '长辈'
 }
 

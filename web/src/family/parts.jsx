@@ -49,7 +49,11 @@ export function BloodPressureChart({ rows }) {
   const points = (field) => values.map((row, index) => `${40 + index * step},${scaleY(row[field])}`).join(' ')
   return (
     <div className="chart-wrap">
-      <svg viewBox="0 0 640 190" role="img" aria-label="最近血压记录折线图" preserveAspectRatio="none">
+      <svg viewBox="0 0 640 190" role="img" aria-label="最近血压记录折线图" preserveAspectRatio="xMidYMid meet">
+        {[60, 100, 140].map(value => <g key={value}>
+          <text x="29" y={scaleY(value) + 5} textAnchor="end" fill="#526886" fontSize="16">{value}</text>
+          <line x1="36" x2="620" y1={scaleY(value)} y2={scaleY(value)} className="chart-axis" />
+        </g>)}
         <line x1="36" y1="30" x2="36" y2="152" className="chart-axis" />
         <line x1="36" y1="152" x2="620" y2="152" className="chart-axis" />
         <line x1="36" y1={scaleY(140)} x2="620" y2={scaleY(140)} className="chart-gridline" />
@@ -57,8 +61,8 @@ export function BloodPressureChart({ rows }) {
         <polyline points={points('diastolic_mmhg')} className="chart-line chart-line-dia" />
         {values.map((row, index) => (
           <g key={row.checkin_id}>
-            <circle cx={40 + index * step} cy={scaleY(row.systolic_mmhg)} r="4" className="chart-point-sys" />
-            <circle cx={40 + index * step} cy={scaleY(row.diastolic_mmhg)} r="4" className="chart-point-dia" />
+            <circle cx={40 + index * step} cy={scaleY(row.systolic_mmhg)} r="5" className="chart-point-sys"><title>{shortDate(row.record_date)} 高压 {row.systolic_mmhg}</title></circle>
+            <circle cx={40 + index * step} cy={scaleY(row.diastolic_mmhg)} r="5" className="chart-point-dia"><title>{shortDate(row.record_date)} 低压 {row.diastolic_mmhg}</title></circle>
           </g>
         ))}
       </svg>
