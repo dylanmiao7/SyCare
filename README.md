@@ -29,9 +29,9 @@
 
 ### 可选的中国大陆手机注册
 
-使用[阿里云号码认证的短信认证](https://help.aliyun.com/zh/pnvs/product-overview/message-authentication)。开通后选取平台签名和含 code、min 的验证码模板。在 family 函数的 Secrets 配置 SMS_KEY_ID、SMS_KEY_SECRET、SMS_SIGN、SMS_TEMPLATE，可选 SMS_SCHEME。仅允许专用 RAM 用户调用 SendSmsVerifyCode 和 CheckSmsVerifyCode。先在测试环境用本人手机号验证收码和过期流程，再启用正式密钥。发送会产生费用。手机与用户名是独立账号，不自动合并。
+使用[阿里云号码认证的短信认证](https://help.aliyun.com/zh/pnvs/product-overview/message-authentication)。开通后选取平台签名和含 code、min 的验证码模板。在 family 函数的 Secrets 配置 SMS_KEY_ID、SMS_KEY_SECRET、SMS_SIGN、SMS_TEMPLATE，可选 SMS_SCHEME。仅允许专用 RAM 用户调用 SendSmsVerifyCode 和 CheckSmsVerifyCode。先在测试环境用本人手机号验证收码和过期流程，再启用正式密钥。发送会产生费用。原账号必须先用密码登录，再从“我的家庭”绑定手机号，输入短信验证码和原密码。绑定只更新当前账号的手机号，不改账号 ID。手机号登录只查找已绑定号码，不会自动注册。仅没有账号的人应选择“新用户注册”。同一手机号只能关联一个账号。
 
-正式版默认关闭公众注册。配置密钥不会自动开放。学生在独立测试环境配置上述密钥后，将该环境的 `PUBLIC_SMS_SIGNUP` 设为字符串 `true`，仅用本人号码验证收码、验证码核验与过期。测试环境使用独立测试库，不能公用正式数据库。正式发布时再由项目负责人在正式版 Neon family 函数配置相同开关并部署。缺少密钥或开关时，前端和服务端都关闭短信入口。关闭开关也会暂停已有手机账号的短信登录，不影响已激活账号的密码登录。
+正式版默认关闭公众注册。配置密钥不会自动开放。学生在独立测试环境配置上述密钥后，将该环境的 `PUBLIC_SMS_SIGNUP` 设为字符串 `true`，仅用本人号码验证收码、验证码核验与过期。测试环境使用独立测试库，不能公用正式数据库。如果需要在发布前给现有账号绑定手机号，在配置密钥后仅开启 `SMS_LINKING_ONLY=true`，仍保持公众开关关闭。此时只能由已登录的账号发起绑定，发送会产生费用。正式发布时再由项目负责人在正式版 Neon family 函数配置相同开关并部署。缺少密钥或两个开关均未开启时，前端和服务端都关闭短信入口。关闭开关也会暂停已有手机账号的短信登录，不影响已激活账号的密码登录。
 
 首次激活与长辈绑定使用不同的凭据。激活卡仅线下交给持有人，数据库只保存一次性激活码的 SHA-256 摘要与失效时间。激活成功后摘要立即清除。不要在仓库或日志中保存激活卡、私密链接或明文激活码。
 

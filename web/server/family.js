@@ -5,6 +5,7 @@ import { smsReady, verifyPhone } from './phone.js'
 
 // Configuring the SMS provider alone must never launch public registration.
 const publicSms = () => process.env.PUBLIC_SMS_SIGNUP === 'true' && smsReady()
+const canLink = () => publicSms() || (process.env.SMS_LINKING_ONLY === 'true' && smsReady())
 const hash = (value) => createHash('sha256').update(value).digest('hex')
 const derive = (password, salt) =>
   promisify(scrypt)(password, salt, 64, { N: 32768, r: 8, p: 3, maxmem: 67108864 })
@@ -63,6 +64,8 @@ async function route(b, q, token, ip) {
     return json({
       name: me.login || (elder ? '长辈设备' : '手机尾号 ' + me.phone.slice(-4)),
       elder,
+      canLinkPhone: Boolean(me.login && !me.phone && canLink()),
+      linkedPhone: me.login && me.phone ? me.phone.slice(-4) : null,
       patients,
     })
   }
@@ -106,7 +109,14 @@ async function route(b, q, token, ip) {
       return session(created.id)
     }
     if (a === 'sms' || a === 'sendSms') {
-      if (!publicSms()) fail('手机号注册与登录尚未开放。', 503)
+      const purpose = b.purpose ?? 'login'
+      if (purpose === 'link') {
+        if (!canLink()) fail('手机绑定尚未开放。', 503)
+        if (!me?.login || me.phone) fail('请先登录尚未绑定手机号的原账号。')
+      } else {
+        if (!publicSms()) fail('手机号注册与登录尚未开放。', 503)
+        if (me || !['login', 'signup'].includes(purpose)) fail('请先退出当前账号。')
+      }
       const phone = clean(b.phone, 11)
       if (!/^1[3-9]\d{9}$/.test(phone)) fail('请填写中国大陆 11 位手机号。')
       if (a === 'sendSms') {
@@ -117,12 +127,40 @@ async function route(b, q, token, ip) {
         return json({ ok: true })
       }
       await limit(q, 'verify:' + phone, 5, 300)
+      if (purpose === 'link') {
+        await limit(q, 'login:' + me.login, 10, 600)
+        const [current] = await q('select password from family.accounts where id=$1', [me.id])
+        const [salt, digest] = current.password.split(':')
+        if (
+          typeof b.password !== 'string' ||
+          b.password.length > 128 ||
+          !timingSafeEqual(await derive(b.password, salt), Buffer.from(digest, 'hex'))
+        )
+          fail('原账号密码不正确，请重新输入。')
+      }
       if (typeof b.code !== 'string' || !/^\d{6}$/.test(b.code) || !(await verifyPhone(phone, b.code)))
         fail('验证码错误或已过期。')
-      const [user] = await q(
-        'insert into family.accounts(phone) values($1) on conflict(phone) do update set phone=excluded.phone returning id',
-        [phone],
-      )
+      // A verified number alone cannot identify a previously unlinked password account.
+      if (purpose === 'link') {
+        const [linked] = await q(
+          `update family.accounts set phone=$1 where id=$2 and phone is null
+           and not exists(select 1 from family.accounts where phone=$1) returning id`,
+          [phone, me.id],
+        )
+        if (!linked) fail('该手机号或账号已有绑定，无法重复关联。', 409)
+        return json({ ok: true })
+      }
+      if (purpose === 'signup') {
+        if (b.confirmNew !== true) fail('请确认你还没有账号。')
+        const [created] = await q(
+          'insert into family.accounts(phone) values($1) on conflict(phone) do nothing returning id',
+          [phone],
+        )
+        if (!created) fail('该手机号已有账号，请直接用手机号登录。', 409)
+        return session(created.id)
+      }
+      const [user] = await q('select id from family.accounts where phone=$1', [phone])
+      if (!user) fail('手机号还未绑定。已有账号请用密码登录，在“我的家庭”中绑定手机号。新用户请单独注册。')
       return session(user.id)
     }
     const device = a === 'bind'
@@ -267,6 +305,8 @@ export async function familyApi(req, pool, origin = 'https://sycare.pages.dev') 
     }
   } catch (e) {
     if (e.status) return json({ error: e.message }, e.status)
+    if (e.code === '23505' && e.constraint === 'accounts_phone_key')
+      return json({ error: '该手机号已绑定其他账号。' }, 409)
     if (e instanceof SyntaxError || /^(22|23)/.test(e.code)) return json({ error: '请检查提交的内容。' }, 400)
     console.error('Family request failed', e.code || e.name)
     return json({ error: '服务暂时无法连接，请稍后重试。' }, 503)

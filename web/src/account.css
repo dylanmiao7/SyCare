@@ -34,3 +34,7 @@
  .entry header { padding:calc(32px + var(--safe-top)) 20px 34px }
  .entry fieldset { padding:22px 20px }
 }
+
+.entry .new-account-check { flex-direction:row; align-items:center; line-height:1.5 }
+.entry .new-account-check input { width:21px; height:21px; flex:none; accent-color:var(--accent) }
+.entry .choices { flex-wrap:wrap }

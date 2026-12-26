@@ -16,6 +16,8 @@ const titles = {
   login: '欢迎回来',
   activate: '首次激活账号',
   sms: '手机号登录',
+  signup: '手机号注册',
+  linkPhone: '绑定手机号',
   bind: '绑定长辈设备',
   join: '加入家庭',
   create: '为长辈建档',
@@ -42,7 +44,8 @@ export default function Account() {
   const [sent, setSent] = useState(0)
   const [copied, setCopied] = useState(false)
   const signed = !!user.name
-  const auth = ['login', 'activate', 'sms'].includes(page)
+  const auth = ['login', 'activate', 'sms', 'signup'].includes(page)
+  const phonePurpose = { sms: 'login', signup: 'signup', linkPhone: 'link' }[page]
 
   function go(next) {
     setError('')
@@ -150,7 +153,9 @@ export default function Account() {
         if (fields.password !== fields.confirm) throw Error('两次密码不一致，请再确认一次。')
         delete fields.confirm
       }
-      if (page === 'create') {
+      if (phonePurpose) {
+        await call('sms', { ...fields, purpose: phonePurpose, confirmNew: fields.confirmNew === 'on' })
+      } else if (page === 'create') {
         await call(page, { ...fields, age: Number(fields.age) })
       } else if (page === 'bind' || page === 'join') {
         await call(page, { code: code.trim() })
@@ -206,11 +211,11 @@ export default function Account() {
         </header>
         <fieldset disabled={busy}>
           {page === 'loading' && !busy && <button onClick={() => run(() => home(true))}>重新连接</button>}
-          {auth && (
+          {(auth || page === 'linkPhone') && (
             <>
               {joinAfter && <p>已收到家庭邀请，请先登录。家属邀请码仅用于加入家庭。</p>}
               <form onSubmit={submit} key={page}>
-                {page === 'sms' ? (
+                {phonePurpose ? (
                   <>
                     <label>
                       中国大陆手机号
@@ -239,7 +244,7 @@ export default function Account() {
                         onClick={(e) => {
                           const phone = e.currentTarget.form.elements.phone.value
                           run(async () => {
-                            await call('sendSms', { phone })
+                            await call('sendSms', { phone, purpose: phonePurpose })
                             setSent(60)
                           })
                         }}
@@ -247,7 +252,34 @@ export default function Account() {
                         {sent ? sent + ' 秒' : '获取验证码'}
                       </button>
                     </div>
-                    <small>未注册的手机号验证后将自动创建独立账号。</small>
+                    {page === 'linkPhone' ? (
+                      <>
+                        <label>
+                          确认原账号密码
+                          <input
+                            name="password"
+                            type="password"
+                            required
+                            maxLength={128}
+                            autoComplete="current-password"
+                            placeholder="请输入当前账号密码"
+                          />
+                        </label>
+                        <small>绑定后，可用手机号或原账号密码登录。现有档案和家庭权限保持不变。</small>
+                      </>
+                    ) : page === 'signup' ? (
+                      <>
+                        <small>
+                          已用激活卡创建账号？请返回账号登录，在“我的家庭”绑定手机号，避免建两个账号。
+                        </small>
+                        <label className="new-account-check">
+                          <input type="checkbox" name="confirmNew" required />
+                          我还没有账号，确认创建新账号
+                        </label>
+                      </>
+                    ) : (
+                      <small>仅登录已注册或绑定的手机号。已有账号请先用密码登录，再到“我的家庭”绑定。</small>
+                    )}
                   </>
                 ) : (
                   <>
@@ -316,26 +348,39 @@ export default function Account() {
                       ? '激活并登录'
                       : page === 'sms'
                         ? '验证并登录'
-                        : '登录'}
+                        : page === 'linkPhone'
+                          ? '确认绑定手机号'
+                          : page === 'signup'
+                            ? '验证并注册'
+                            : '登录'}
                 </button>
               </form>
-              <div className="choices">
-                {page !== 'login' && <button onClick={() => go('login')}>账号登录</button>}
-                {page !== 'activate' && <button onClick={() => go('activate')}>有激活卡？首次激活</button>}
-                {user.sms && page !== 'sms' && <button onClick={() => go('sms')}>手机验证码登录</button>}
-              </div>
-              <button
-                className="bind"
-                onClick={() => {
-                  setCode('')
-                  setJoinAfter(false)
-                  go('bind')
-                }}
-              >
-                <QrCode />
-                我是长辈，输入邀请码
-                <ChevronRight />
-              </button>
+              {auth && (
+                <>
+                  <div className="choices">
+                    {page !== 'login' && <button onClick={() => go('login')}>账号登录</button>}
+                    {!user.sms && page !== 'activate' && (
+                      <button onClick={() => go('activate')}>有激活卡？首次激活</button>
+                    )}
+                    {user.sms && page !== 'signup' && (
+                      <button onClick={() => go('signup')}>新用户注册</button>
+                    )}
+                    {user.sms && page !== 'sms' && <button onClick={() => go('sms')}>手机验证码登录</button>}
+                  </div>
+                  <button
+                    className="bind"
+                    onClick={() => {
+                      setCode('')
+                      setJoinAfter(false)
+                      go('bind')
+                    }}
+                  >
+                    <QrCode />
+                    我是长辈，输入邀请码
+                    <ChevronRight />
+                  </button>
+                </>
+              )}
             </>
           )}
           {page === 'home' && (
@@ -379,6 +424,13 @@ export default function Account() {
                   </button>
                 </>
               )}
+              {user.canLinkPhone && (
+                <button onClick={() => go('linkPhone')}>
+                  <Smartphone size={18} />
+                  绑定手机号
+                </button>
+              )}
+              {user.linkedPhone && <small>已绑定手机尾号 {user.linkedPhone}</small>}
               <button onClick={() => run(logout)}>
                 <LogOut size={18} />
                 退出登录
