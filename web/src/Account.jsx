@@ -109,11 +109,17 @@ export default function Account() {
   useEffect(() => {
     run(() => home(true))
     const reset = () => location.reload()
+    // Opening an invite in an existing tab only changes the fragment.
+    const followInvite = () => {
+      if (/^#(activate|bind|join)=/.test(location.hash)) reset()
+    }
+    window.addEventListener('hashchange', followInvite)
     const sync = () => setError('这次修改未同步，请检查网络并重新打开档案。')
     channel?.addEventListener('message', reset)
     window.addEventListener('access-ended', reset)
     window.addEventListener('sync-error', sync)
     return () => {
+      window.removeEventListener('hashchange', followInvite)
       channel?.removeEventListener('message', reset)
       window.removeEventListener('access-ended', reset)
       window.removeEventListener('sync-error', sync)
