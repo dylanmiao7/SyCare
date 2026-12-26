@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { HeartPulse, Moon, Smile, MessageCircle, Activity, StickyNote, CalendarDays, ChevronLeft, ChevronRight, Users, Bell } from 'lucide-react'
-import { hasBloodPressure, localDate, monthDay } from '../lib/format'
+import { hasBloodPressure, localDate, monthDay, shortDate } from '../lib/format'
 import { SYMPTOM_KEY, formatValue } from '../lib/items'
 import Sheet from './Sheet'
 import NotifyCard from './NotifyCard'
@@ -33,6 +33,8 @@ export default function ElderHistory({ onToday, checkins, items, measurements, n
     .sort().reverse()
   const date = dates.includes(selected) ? selected : dates[0]
   const index = dates.indexOf(date)
+  const start = Math.max(0, Math.min(index - 2, dates.length - 5))
+  const visibleDates = dates.slice(start, start + 5).reverse()
   const lines = date ? linesFor(date) : []
   const label = value => value === localDate() ? '今天' : value.slice(0, 4) + '年' + monthDay(value)
 
@@ -46,7 +48,13 @@ export default function ElderHistory({ onToday, checkins, items, measurements, n
             {dates.map(day => <option key={day} value={day}>{label(day)}</option>)}
           </select>
         </label>
-        <dl>
+        {dates.length > 1 && <div className="date-strip" role="group" aria-label="已记录的日期">
+          {visibleDates.map(day => <button key={day} aria-pressed={day === date} aria-label={label(day)} onClick={() => setSelected(day)}>
+            <small>{day === localDate() ? '今天' : '周' + '日一二三四五六'[new Date(day + 'T12:00:00').getDay()]}</small>
+            {shortDate(day)}
+          </button>)}
+        </div>}
+        <dl aria-live="polite">
           {lines.map(([key, value]) => {
             const Icon = symbols[key] || Activity
             return <div key={key}><dt><Icon size={21}/>{key}</dt><dd>{value}</dd></div>

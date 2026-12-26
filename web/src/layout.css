@@ -1,0 +1,201 @@
+/* 共享的日常记录和对话界面 */
+:root {
+  --surface: linear-gradient(164deg,#e7f3ff,#f4f7ff 54%,#eef3fd);
+  --shadow: 0 6px 20px #224c9010,0 1px 3px #25488808;
+  --accent: #2359d3;
+  --blue: linear-gradient(125deg,#327dfa,#2656d9);
+}
+.app-brand { display:none }
+.daily { gap:clamp(10px,1.65dvh,16px); padding-top:6px }
+.morning {
+  position:relative; isolation:isolate; flex:none; display:flex; align-items:center;
+  padding:16px; border-radius:26px;
+  background:linear-gradient(90deg,#e3f4ffed,transparent 88%),url('./assets/meadow.webp') center 70%/cover;
+  box-shadow:inset 0 0 0 1px #fff9,var(--shadow);
+}
+.morning>div { width:66%; }
+.morning h1 { font-size:clamp(21px,5.95vw,27px); color:#142e56; }
+.morning p { font-size:17px; margin:5px 0 12px; color:#314c73; }
+.morning .assistant-avatar {
+  position:absolute; right:1%; bottom:6%; width:38%; height:88%; object-fit:contain;
+  filter:drop-shadow(0 5px 5px #2c4d7b22); z-index:-1;
+}
+.morning .speak-now {
+  justify-content:center; gap:7px; width:auto; min-height:49px; padding:0 16px; border-radius:28px;
+  font-size:18px; color:white; background:var(--blue); box-shadow:0 5px 12px #225ce337;
+}
+.morning .speak-now svg { width:22px }
+.daily .medicine {
+  padding:13px; gap:10px; flex:none; border-radius:22px;
+  background:white; color:var(--ink); box-shadow:var(--shadow);
+}
+.daily .medicine::before,.daily .medicine::after { content:none }
+.med-details { flex:1 }
+.daily .med-details div { margin:0 0 3px; font-size:16px; color:#506382; font-weight:500 }
+.daily .med-details time { color:var(--accent); font-weight:700 }
+.daily .med-details strong { font-size:19px }
+.daily .med-details>span { font-size:16px }
+.daily .check-medicine { min-height:48px; padding-inline:14px; font-size:18px; color:white; background:var(--blue); border-radius:15px }
+.daily .medicine.taken .check-medicine { background:#dcf7eb; color:#086447 }
+.dose-art { display:grid; place-items:center; width:46px; height:46px; background:#fff1df; border-radius:16px; flex:none }
+.dose-art::before {
+  content:''; width:15px; height:31px; border-radius:18px; transform:rotate(42deg);
+  background:linear-gradient(90deg,#fff0,#fff7 27%,#fff0 68%,#912b1422),linear-gradient(#ff794d,#eb482a 48%,#e1c1a5 49%,white 53%,#ffe5c7);
+  box-shadow:0 2px 4px #ca703546;
+}
+.daily-title { padding:2px 2px 0 }
+.daily-title h2 { font-size:23px }
+.daily-title time { font-size:16px }
+.daily .daily-action { position:relative; font-size:23px; border-radius:23px; gap:4px }
+.daily-action .health-art { --size:clamp(54px,9dvh,86px) }
+.quick-add { position:absolute; top:11px; right:11px; display:grid; place-items:center; width:27px; height:27px; border-radius:50%; background:#fffd; color:#435574 }
+.elder-shell .elder-tabs button[aria-current]::before { display:none }
+.elder-shell .elder-tabs button[aria-current] svg { fill:#cfdeff }
+.elder-shell .elder-tabs button[aria-current] { background:#ecf3ff; border-radius:18px }
+.elder-tabs { gap:6px }
+.chat-intro .chat-row:first-child { align-items:center; padding:24px 12px; border-radius:24px; background:url('./assets/meadow.webp') center / cover }
+.chat-intro .chat-row:first-child .assistant-avatar { width:30%; height:auto; background:transparent; border-radius:0 }
+.chat-intro .chat-row:first-child .chat-bubble { border-radius:22px 22px 22px 6px; padding:14px }
+.suggestions h2 { font-size:19px; margin:24px 0 10px; color:#495977 }
+.suggestions .chat-shortcuts button { font-size:19px; min-height:64px }
+.suggestions .chat-shortcuts button svg:first-child { background:#e5f0ff; border-radius:13px; width:40px; height:40px; padding:8px }
+.suggestions button:nth-child(2) svg:first-child { background:#d9f7ed; color:#127361 }
+.suggestions button:nth-child(3) svg:first-child { background:#fff1d8; color:#ac5900 }
+@media (max-width:365px), (max-height:715px) {
+  .daily { gap:9px; padding-block:4px 10px }
+  .morning { padding:12px 14px }
+  .morning p { margin:3px 0 7px; font-size:16px }
+  .morning .speak-now { font-size:17px; min-height:45px }
+  .daily .medicine { padding:10px; gap:7px }
+  .daily .med-details strong { font-size:17px }
+  .daily .dose-art { width:37px; height:40px }
+  .daily .check-medicine { padding-inline:11px }
+  .daily .daily-action { font-size:21px; padding-block:6px; gap:2px }
+  .daily .daily-title h2 { font-size:21px }
+  .quick-add { width:23px; height:23px; top:7px; right:7px }
+}
+@media (max-width:350px) { .dose-art { display:none } }
+@media (hover:hover) {
+  .elder-shell :is(.daily-action,.speak-now,.check-medicine):hover { transform:translateY(-2px); box-shadow:0 8px 24px #174ab321 }
+  :is(.elder-tabs,.care-tabs) button:hover,.chat-shortcuts button:hover { color:var(--accent) }
+}
+@media screen and (min-width:600px) {
+  #root { display:block }
+  .elder-shell,.care-shell,.elder-status { width:100%; height:100dvh; border-radius:0; box-shadow:none; position:relative }
+  .phone-header,.care-header { padding:10px max(24px,calc(50% - 535px)); background:#fff; box-shadow:0 2px 14px #22477808 }
+  .daily,.records,.care-page,.chat-screen { width:min(100%,820px); margin-inline:auto; padding:24px }
+  .daily { width:min(100%,1080px); gap:20px; min-height:0; padding-bottom:40px }
+  .morning { padding:28px 5%; min-height:230px; border-radius:32px; background-size:100% 100%; background-position:center }
+  .morning h1 { font-size:36px; letter-spacing:.02em }
+  .morning p { margin:10px 0 22px; font-size:22px }
+  .morning .speak-now { font-size:21px; padding:0 24px; min-height:56px; gap:10px }
+  .morning .assistant-avatar { right:8%; width:32%; bottom:5%; height:90% }
+  .daily .medicine { padding:17px 26px; gap:18px }
+  .daily .check-medicine { min-width:120px; min-height:52px; font-size:20px }
+  .daily .dose-art { width:58px; height:58px; border-radius:18px }
+  .daily .med-details strong,.daily .med-details time { font-size:22px }
+  .daily .med-details div,.daily .med-details>span { font-size:18px }
+  .daily .daily-title h2 { font-size:26px }
+  .daily-title time { font-size:18px }
+  .daily-actions { grid-template-rows:auto; gap:20px }
+  .daily .daily-action { min-height:165px; gap:8px; font-size:24px; padding:14px }
+  .daily .daily-action .health-art { --size:86px }
+  .quick-add { width:32px; height:32px; top:15px; right:15px }
+  .records { min-height:0; padding-top:40px }
+  .records .record-page { padding:10px 30px }
+  .records dl div { padding-block:17px }
+  .chat-screen { padding:15px 0; }
+  .chat-intro .chat-row:first-child { min-height:240px; justify-content:center; background-size:100% 100%; gap:24px }
+  .chat-intro .chat-row:first-child img { max-width:180px }
+  .chat-intro .chat-row:first-child .chat-bubble { max-width:60%; padding:22px; font-size:23px }
+  .chat-screen .chat-input { padding-inline:var(--gutter) }
+  .suggestions .chat-shortcuts button { min-height:70px }
+  .profile-sheet { width:min(500px,94vw) }
+  .care-page .bp-chart { padding:26px 32px }
+  .care-page .bp-plot svg { height:180px }
+  .care-page .bp-dates button { font-size:16px }
+  .care-page .wellness .health-art { --size:64px; right:20px; top:18px }
+  .care-page .wellness article { padding:20px 24px }
+  .care-page .wellness article h2 { font-size:18px }
+  .care-page .wellness article strong { font-size:32px }
+  .care-page .care-links button { font-size:18px; min-height:68px }
+}
+@media screen and (min-width:820px) {
+  .daily-actions { grid-template-columns:repeat(4,1fr) }
+  .daily-actions:has(> :nth-child(3):last-child) { grid-template-columns:repeat(3,1fr) }
+  .daily-action:nth-child(3):last-child { grid-column:auto; flex-direction:column }
+  .daily .med-details { display:flex; align-items:center; gap:12px }
+  .daily .med-details div { margin:0 10px 0 0; padding-right:24px; border-right:1px solid #dfe5f1; gap:14px }
+}
+@media screen and (min-width:980px) {
+  .phone-header,.care-header { height:82px; gap:14px; padding-inline:max(32px,calc(50% - 610px)) }
+  .app-brand { display:flex; align-items:center; gap:10px; color:#24459e; font-size:30px; font-weight:750; letter-spacing:-1px }
+  .app-brand img { width:48px }
+  .phone-header .my-profile { order:4; margin-left:8px; font-size:18px }
+  .phone-header h1 { display:none }
+  .phone-header>small { background:#eef3fc; padding:4px 10px }
+  .elder-shell .voice-settings { background:#eef4ff; padding-inline:17px }
+  .elder-tabs,.care-tabs { position:absolute; inset:0 auto auto 50%; transform:translateX(-50%); height:82px; gap:6px; padding:0; border:0; box-shadow:none; background:none }
+  .elder-shell .elder-tabs button,.care-shell .care-tabs button { min-height:48px; padding:0 21px; flex:none; flex-direction:row; gap:9px; font-size:19px; white-space:nowrap; border-radius:16px }
+  .care-tabs { align-items:center }
+  .care-shell .care-tabs button { font-size:17px; padding:0 15px }
+  .care-tabs button[aria-current] { background:var(--accent-soft) }
+  .care-tabs button[aria-current]::before { display:none }
+  .daily { padding-top:clamp(24px,4dvh,50px); gap:clamp(16px,2.7dvh,29px) }
+  .morning { min-height:clamp(220px,30dvh,315px) }
+  .morning h1 { font-size:40px }
+  .morning .assistant-avatar { right:10% }
+  .daily .daily-action { min-height:clamp(174px,22dvh,230px) }
+  .daily .daily-action .health-art { --size:clamp(80px,11dvh,114px) }
+  .care-page.care-daily { width:min(100%,1080px); display:grid; grid-template-columns:1.35fr 1fr; gap:18px; align-content:start }
+  .care-daily>* { grid-column:1/-1 }
+  .care-daily>h1 { margin:8px 0 }
+  .care-daily .bp-chart { grid-column:1; grid-row:span 2; margin:0; display:flex; flex-direction:column; justify-content:space-between }
+  .care-daily .bp-chart ~ :is(.wellness,.care-links) { grid-column:2; margin:0 }
+  .care-daily .wellness article { margin:0; padding:18px; }
+  .care-daily .wellness .health-art { --size:43px; right:12px }
+  .care-daily .care-links:has(.days) { grid-column:1/-1 }
+  .care-daily:has(.days) .bp-chart { grid-row:auto; }
+  .care-daily:has(.days) .wellness { grid-template-columns:1fr; }
+  .care-daily .bp-plot svg { height:154px }
+}
+@media screen and (min-width:980px) {
+  .care-header { justify-content:flex-start }
+  .care-header>span { margin-left:auto; font-size:18px }
+  .care-header strong { border-left:1px solid #dbe4f5; padding-left:16px }
+  .care-daily .care-links { display:flex; flex-direction:column; justify-content:center }
+  .care-daily .wellness article { display:block; padding-top:27px }
+  .care-page .bp-chart { background:linear-gradient(135deg,#377bf5,#2c51cc) }
+}
+@media screen and (min-width:980px) and (max-width:1100px) {
+  .elder-shell .elder-tabs button { padding-inline:12px }
+  .phone-header,.care-header { padding-inline:18px; gap:8px }
+  .elder-shell .voice-settings { font-size:16px; padding-inline:12px }
+}
+@media screen and (min-width:600px) and (max-height:760px) {
+  .daily { gap:15px; padding-block:18px }
+  .morning { padding-block:17px; min-height:194px }
+  .morning h1 { font-size:34px }
+  .daily .medicine { padding-block:12px }
+  .daily .daily-action { min-height:146px; padding-block:10px }
+}
+.date-strip { display:flex; gap:7px; margin:2px 0 15px }
+.date-strip button {
+  flex:1; display:grid; justify-items:center; gap:2px; font-variant-numeric:tabular-nums;
+  padding:9px 0; font-size:17px; border-radius:15px; color:#334466; background:#f1f5fc;
+}
+.date-strip small { font-weight:500; font-size:15px }
+.date-strip button[aria-pressed=true] { color:white; background:var(--blue); box-shadow:0 4px 10px #2b62d330 }
+.record-page dt { font-weight:500 }
+.record-page dl>div:nth-child(odd) dt svg { color:#c34569 }
+.record-page dl>div:nth-child(even) dt svg { color:#6653cc }
+@media (max-width:599px) and (max-height:750px) {
+  .chat-intro .chat-messages { padding-top:10px }
+  .chat-intro .chat-row:first-child { padding:12px 10px; margin-bottom:10px }
+  .chat-intro .chat-row:first-child .chat-bubble { padding:10px 12px; font-size:19px }
+  .chat-intro .suggestions h2 { margin:8px 0; font-size:17px }
+  .chat-intro .suggestions .chat-shortcuts button { min-height:53px; font-size:18px }
+  .suggestions .chat-shortcuts button svg:first-child { width:34px; height:34px; padding:6px }
+  .date-strip { gap:5px; margin-bottom:10px }
+  .date-strip button { padding:5px 0; font-size:16px }
+}

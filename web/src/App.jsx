@@ -22,6 +22,8 @@ import ElderHistory from './elder/ElderHistory'
 import ElderChat from './elder/ElderChat'
 import FamilyMode from './family/FamilyMode'
 
+const brandIcon = document.querySelector('link[rel="icon"]')?.href
+
 function App() {
   const [mode, setMode] = useState('elder')
   // 首页直接记录，切换到其他页面时保留对话。
@@ -384,6 +386,7 @@ function App() {
   return (
     <div className={`elder-shell page-${elderPage}`}>
       <header className="phone-header">
+        <div className="app-brand"><img src={brandIcon} alt="" />SyCare</div>
         {elderPage === 'chat' ? <h1>问小安</h1> :
         <button className="my-profile" onClick={() => { setShowInstall(false); setProfile(true) }} aria-label="我的资料和切换长辈">
           <Portrait patient={patient} />
@@ -432,6 +435,7 @@ function App() {
       {notice && <div className="elder-alert ok" role="status">{notice}<button onClick={clearAlerts} aria-label="关闭提示">×</button></div>}
       {elderPage === 'today' && (
         <ElderHome
+          name={displayPatientName(patient.display_name)}
           todayRow={todayRow}
           slots={slots}
           items={items}

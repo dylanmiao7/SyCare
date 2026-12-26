@@ -53,9 +53,9 @@ export default function ElderChat({ ref, autoSpeak, speech, hidden, patient, con
   useEffect(() => {
     if (!hidden) {
       const log = listEnd.current?.parentElement
-      if (log) log.scrollTop = log.scrollHeight
+      if (log) log.scrollTop = hasChat || listening ? log.scrollHeight : 0
     }
-  }, [messages, hidden, thinking, busy, listening])
+  }, [messages, hidden, thinking, busy, listening, hasChat])
 
   useEffect(() => {
     if (!autoSpeak) setPlayingId(null)
@@ -425,9 +425,13 @@ export default function ElderChat({ ref, autoSpeak, speech, hidden, patient, con
     )
   }
 
+  const shortcuts = <Shortcuts topic={topic} disabled={locked}
+    onPhoto={() => { setMore(false); startPhoto() }}
+    onQuestion={() => { setMore(false); typeMessage('我想问医生：') }}
+    onTrend={() => { setMore(false); unlockSpeech(); handleSend(`我最近${topic}怎么样？`) }} />
   const showMic = Boolean(speechRecognition()) && !input.trim()
   return (
-    <main className="chat-screen" hidden={hidden} aria-label={`和${ASSISTANT_NAME}说话`}>
+    <main className={`chat-screen ${!hasChat && messages.length === 1 ? 'chat-intro' : ''}`} hidden={hidden} aria-label={`和${ASSISTANT_NAME}说话`}>
       <div className="chat-messages" role="log" aria-label="和小安的对话">
         {messages.map((message) => (
           <div key={message.id} className={`chat-row ${message.from}`}>
@@ -457,6 +461,9 @@ export default function ElderChat({ ref, autoSpeak, speech, hidden, patient, con
         ))}
         {busy && <div className="chat-row ai"><AssistantAvatar size={40} /><div className="chat-bubble"><p>正在保存…</p></div></div>}
         {thinking && <div className="chat-row ai"><AssistantAvatar size={40} /><div className="chat-bubble"><p>小安正在想…</p></div></div>}
+        {!hasChat && !more && !listening && !opening.urgent && !input && <section className="suggestions">
+          <h2>您还可以</h2>{shortcuts}
+        </section>}
         <div ref={listEnd} />
       </div>
       {voiceFailed && <div className="voice-error" role="status">播放失败，请检查设备的声音设置。</div>}
@@ -487,10 +494,7 @@ export default function ElderChat({ ref, autoSpeak, speech, hidden, patient, con
       </footer>
       {more && <Sheet label="更多功能" onClose={() => setMore(false)}>
         <h2>更多功能</h2>
-        <Shortcuts topic={topic} disabled={locked}
-          onPhoto={() => { setMore(false); startPhoto() }}
-          onQuestion={() => { setMore(false); typeMessage('我想问医生：') }}
-          onTrend={() => { setMore(false); unlockSpeech(); handleSend(`我最近${topic}怎么样？`) }} />
+        {shortcuts}
         <button className="elder-secondary" onClick={() => setMore(false)}>取消</button>
       </Sheet>}
     </main>
