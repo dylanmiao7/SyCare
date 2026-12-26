@@ -11,18 +11,26 @@ export async function onRequest({ request }) {
     return new Response(null, { status: 415 })
   }
   if (Number(request.headers.get('Content-Length')) > 32000) return new Response(null, { status: 413 })
+  const controller = new AbortController()
+  const timeout = setTimeout(() => controller.abort(), 35000)
   try {
     const response = await fetch(backend, {
       method: 'POST', headers: { Origin: origin, 'Content-Type': 'application/json' },
-      body: request.body, redirect: 'error', signal: AbortSignal.timeout(35000),
+      body: request.headers.has('Content-Length') ? await request.arrayBuffer() : request.body,
+      redirect: 'manual', signal: controller.signal,
     })
     if (response.headers.get('Content-Type')?.includes('application/json')) {
       return new Response(response.body, {
         status: response.status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },
       })
     }
-  } catch {
-    // 不把上游错误或内部地址返回浏览器。
+    return Response.json({ error: '暂时无法读取记录。' }, {
+      status: 502, headers: { 'X-Upstream-Status': String(response.status) },
+    })
+  } catch (error) {
+    console.error('SyCare upstream fetch failed', error.name)
+  } finally {
+    clearTimeout(timeout)
   }
   return Response.json({ error: '服务暂时无法连接，请稍后重试。' }, { status: 503 })
 }
