@@ -1,8 +1,35 @@
-import { defineConfig } from 'vite'
+import { defineConfig, loadEnv } from 'vite'
 import react from '@vitejs/plugin-react'
+import pg from 'pg'
+import { handleApi } from './server/api.js'
+import { readSeed } from './server/seed.js'
 
-// 网站路径：GitHub Pages 是 /SyCare/（默认）；Cloudflare Pages 用根路径，构建时设 BASE_PATH=/
-export default defineConfig({
-  base: process.env.BASE_PATH || '/SyCare/',
-  plugins: [react()],
+export default defineConfig(({ mode, command }) => {
+  const env = loadEnv(mode, process.cwd(), ['DATABASE_URL', 'DEEPSEEK_API_KEY', 'BASE_PATH'])
+  const base = env.BASE_PATH || (process.env.CF_PAGES === '1' ? '/' : '/SyCare/')
+  // GitHub Pages 只有静态文件。Cloudflare Pages 将 /api/sycare 转发到 Neon。
+  const local = command === 'serve' ? !env.DATABASE_URL : base !== '/'
+  return {
+    base,
+    define: { __LOCAL_DEMO__: JSON.stringify(local) },
+    plugins: [react(), {
+      name: 'sycare-data',
+      resolveId(id) { if (id === 'virtual:demo') return '\0virtual:demo' },
+      load(id) { if (id === '\0virtual:demo') return 'export default ' + JSON.stringify(local ? readSeed() : null) },
+      configureServer(server) {
+        if (local) return
+        const pool = new pg.Pool({ connectionString: env.DATABASE_URL, connectionTimeoutMillis: 12000 })
+        server.httpServer?.once('close', () => pool.end())
+        server.middlewares.use('/api/sycare', async (req, res) => {
+          const request = new Request('http://' + req.headers.host + '/api/sycare', {
+            method: req.method, headers: req.headers,
+            ...(req.method === 'POST' && { body: req, duplex: 'half' }),
+          })
+          const response = await handleApi(request, async (sql, args) => (await pool.query(sql, args)).rows, env.DEEPSEEK_API_KEY)
+          res.writeHead(response.status, Object.fromEntries(response.headers))
+          res.end(await response.text())
+        })
+      },
+    }],
+  }
 })

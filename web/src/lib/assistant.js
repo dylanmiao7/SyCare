@@ -1,6 +1,6 @@
 // 小安：老人端 AI 助手的"大脑"。
 // 记录、急症、危机、用药问题都先在这里用规则把关；剩下的"回答问题"交给 DeepSeek
-// （见 lib/ai.js 和 supabase/functions/ask），连不上时用这里的 answerQuestion() 兜底。
+// （见 lib/ai.js 和 server/ask.js），连不上时用这里的 answerQuestion() 兜底。
 
 import { average, daysBetween, displayPatientName, displayRecordText, hasBloodPressure, monthDay } from './format'
 import { isUnverified } from './recordLabels'

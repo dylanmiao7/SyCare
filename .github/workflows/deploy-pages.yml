@@ -30,9 +30,6 @@ jobs:
         run: npm ci --prefix web
       - name: Build site
         run: npm run build --prefix web
-        env:
-          VITE_SUPABASE_URL: https://cmpakpwccncusnmlzysg.supabase.co
-          VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_NvAZSA137fo_yjpuE6RHQQ_D2XK9MrQ
       - name: Upload site artifact
         uses: actions/upload-pages-artifact@v3
         with:

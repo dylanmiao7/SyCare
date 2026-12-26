@@ -1,61 +1,29 @@
-# 部署到 Cloudflare Pages
+# SyCare 部署与验收
 
-目的：让网站地址不带 GitHub 用户名，比如 `https://sycare.pages.dev`。Cloudflare Pages 免费，每次推送到 `main` 会自动重新部署。
+[正式演示站](https://sycare.pages.dev) 使用 Cloudflare Pages。React 只向同域的 `/api/sycare` 发送 JSON，Cloudflare [转发函数](../web/functions/api/sycare.js) 把请求交给 Neon [sycare 函数](../web/server/neon.js)。数据库连接由 Neon 在运行时提供。
 
-GitHub Pages 可以继续保留，两边互不影响。
+## 更新前端
 
-## 代码里已经准备好的
+Cloudflare Pages 项目 `sycare` 已关联仓库。生产分支是 `main`，根目录为 `web`，构建命令为 `npm run build`，输出目录为 `dist`。网站路径用 `BASE_PATH=/`，Node.js 可用 22 或 24。无需配置数据库连接或 Supabase 变量。
 
-网站路径在 [web/vite.config.js](../web/vite.config.js) 里可以配置：
+推送到 `main` 后查看 Cloudflare Pages 构建状态。仅正式域名能向共享库发送请求，预览域名不会写入正式库。更换域名时同步更新转发函数和 Neon 函数里的来源检查，再分别部署。GitHub Pages 保持静态演示模式。
 
-| 部署到 | 网站路径 | 怎么设 |
-|---|---|---|
-| GitHub Pages | `/SyCare/` | 不用设，默认就是这个 |
-| Cloudflare Pages | `/` | 构建时加环境变量 `BASE_PATH=/` |
+## 更新后端
 
-## 第一步：注册并连接 GitHub
+Neon 项目为 `SyCare`，分支为 `main`，数据库为 `neondb`。首次初始化其他开发库时，在 `web/.env.local` 设置开发库的 `DATABASE_URL`，进入 `web` 运行 `npm ci` 和 `npm run db:import`。脚本从三个 CSV 导入模拟资料，遇到已有主键会跳过。现有演示库无需重新导入。
 
-1. 打开 https://dash.cloudflare.com/sign-up 注册 Cloudflare 账号（免费）。
-2. 登录后，左侧菜单进入 **Workers & Pages**，点 **Create**（创建）。
-3. 切换到 **Pages** 标签，选 **Import an existing Git repository**（导入已有的 Git 仓库）。注意不要选 Workers。
-4. 点 **Connect GitHub**，按提示授权 Cloudflare 读取仓库。可以只授权 `dylanmiao7/SyCare` 这一个仓库。
-5. 回到 Cloudflare，选择 `SyCare` 仓库，点 **Begin setup**。
+更新 `web/server/` 中的接口代码后，先运行 `npm test`。确认 Neon CLI 已登录并指向 SyCare 的目标分支，在 `web` 下单独部署函数。
 
-## 第二步：填写构建设置
+```sh
+neon functions deploy sycare --src server/neon.js
+```
 
-| 设置项 | 填写 |
-|---|---|
-| Project name（项目名） | `sycare`，网址就是 `sycare.pages.dev`。如果被占用，换一个，比如 `sycare-demo` |
-| Production branch（生产分支） | `main` |
-| Framework preset（框架预设） | `None` |
-| Build command（构建命令） | `npm run build` |
-| Build output directory（输出目录） | `dist` |
-| Root directory（根目录，在 Advanced 里） | `web` |
+发布前端不会自动更新 Neon 函数。新建 Neon 项目时需要把新函数的调用网址同步到转发函数。数据库结构见 [schema.sql](../web/server/schema.sql)。
 
-再在 **Environment variables**（环境变量）里加四条：
+## 验收
 
-| 变量名 | 值 |
-|---|---|
-| `BASE_PATH` | `/` |
-| `NODE_VERSION` | `22` |
-| `VITE_SUPABASE_URL` | `https://cmpakpwccncusnmlzysg.supabase.co` |
-| `VITE_SUPABASE_PUBLISHABLE_KEY` | 和 `.github/workflows/deploy-pages.yml` 里的 Publishable key 一样 |
+1. 打开正式站，检查长辈列表，切换档案后确认记录随之变化。
+2. 在浏览器网络面板确认 `POST /api/sycare` 返回 200 和 JSON。返回 HTML 时检查 Pages 根目录和 `functions/` 是否一起发布。返回 403 时检查网址是否为正式域名。
+3. 用模拟档案填写记录，刷新后确认仍可读取。照片原图、用药打卡和照护设置仍只存在当前浏览器。
 
-Publishable key 本来就是公开在网页里的，可以放在这里。**DeepSeek 密钥不要填在这里**，它只放在 Supabase 的 Secrets 里。
-
-点 **Save and Deploy**，等一两分钟。
-
-## 第三步：检查
-
-1. 部署完成后打开 `https://项目名.pages.dev`。
-2. 应该看到老人模式首页，小安会说一句提醒。
-3. 点小安，问"低压是什么意思？"，能收到 DeepSeek 的回答。ask 函数允许任何网站来源调用，所以不用改 Supabase。
-4. 如果页面空白：检查 `BASE_PATH` 是不是 `/`，Root directory 是不是 `web`。
-5. 如果提示"还没有配置 Supabase 连接信息"：检查两个 `VITE_` 变量有没有填，填完后要在 Cloudflare 里点 **Retry deployment** 重新构建。
-
-## 以后
-
-- **自动部署**：每次推送到 `main`，Cloudflare Pages 和 GitHub Pages 会各自重新部署。
-- **只保留一个**：如果以后只用 Cloudflare，可以删掉 `.github/workflows/deploy-pages.yml`，并在 GitHub 仓库 Settings → Pages 里关掉 GitHub Pages。
-- **自己的域名**：买了域名后，在 Cloudflare Pages 项目的 **Custom domains** 里绑定。
-- **国内访问**：`pages.dev` 在国内访问不一定稳定。如果要请国内老人试用，上线前先用国内网络实际打开试试。长期在国内稳定访问需要买域名、做 ICP 备案，这超出了演示版的范围。
+公开课堂演示没有登录，来源检查不能验证用户身份。请勿填写真实姓名、联系方式或医疗资料。

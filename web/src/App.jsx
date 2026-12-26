@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { isSupabaseConfigured, supabase } from './lib/supabase'
+import { request } from './lib/api'
 import { displayPatientName, localDate } from './lib/format'
 import { ASSISTANT_NAME, openingLine } from './lib/assistant'
 import {
@@ -55,43 +55,38 @@ function App() {
   const items = useMemo(() => resolveItems(itemConfig), [itemConfig])
   const slots = useMemo(() => medSlots(meds).map((slot) => ({ ...slot, taken: Boolean(medLog[slot.id]) })), [meds, medLog])
 
+  const activePatient = useRef('')
   const loadPatients = useCallback(async () => {
-    if (!isSupabaseConfigured) {
-      setError('还没有配置 Supabase 连接信息。请在 web/.env.local 中填写项目 URL 和 Publishable key。')
+    try {
+      const data = await request('patients')
+      setPatients(data)
+      setPatientId(data[0]?.patient_id || '')
+    } catch {
+      setError('暂时打不开长辈档案，请检查网络后重试。')
+    } finally {
       setLoading(false)
-      return
     }
-    const { data, error: queryError } = await supabase.from('patients').select('*').order('patient_id')
-    if (queryError) setError(`读取老人档案失败：${queryError.message}`)
-    else setPatients(data || [])
-    setPatientId((current) => current || data?.[0]?.patient_id || '')
-    setLoading(false)
   }, [])
 
   const loadPatientData = useCallback(async (id) => {
-    if (!id || !supabase) return
-    const [checkinResult, recordResult, measurementResult] = await Promise.all([
-      supabase.from('daily_checkins').select('*').eq('patient_id', id).order('record_date', { ascending: false }),
-      supabase.from('medical_records').select('*').eq('patient_id', id).order('record_date', { ascending: false }),
-      supabase.from('measurements').select('*').eq('patient_id', id)
-        .order('record_date', { ascending: false }).order('created_at', { ascending: false }).limit(300),
-    ])
-    if (checkinResult.error || recordResult.error) {
-      setError(`读取${checkinResult.error ? '健康记录' : '病历'}失败：${(checkinResult.error || recordResult.error).message}`)
+    if (!id || activePatient.current !== id) return
+    try {
+      const data = await request('data', id)
+      if (activePatient.current !== id) return
+      setCheckins(data.checkins)
+      setRecords(data.records)
+      setMeasurements(data.measurements)
       setLoadedPatientId(id)
-      return
+    } catch {
+      if (activePatient.current === id) setError('暂时无法读取记录，请检查网络后重试。')
     }
-    setCheckins(checkinResult.data || [])
-    setRecords(recordResult.data || [])
-    // measurements 表还没建好时不影响其他功能
-    if (measurementResult.error) console.warn('读取其他记录项目失败：', measurementResult.error.message)
-    setMeasurements(measurementResult.data || [])
-    setLoadedPatientId(id)
   }, [])
 
   useEffect(() => { loadPatients() }, [loadPatients])
-  useEffect(() => { loadPatientData(patientId) }, [patientId, loadPatientData])
-
+  useEffect(() => {
+    activePatient.current = patientId
+    loadPatientData(patientId)
+  }, [patientId, loadPatientData])
   useEffect(() => {
     if (!patient) return
     setMeds(getMedications(patient))
@@ -165,6 +160,7 @@ function App() {
   const clearAlerts = () => { setError(''); setNotice('') }
 
   function changePatient(id) {
+    setLoadedPatientId('')
     setPatientId(id)
     setReminder(null)
     setReminderBanner(null)
@@ -194,7 +190,7 @@ function App() {
   async function saveEntry({ fields = {}, measures = [], symptoms = [] }) {
     setSaving(true)
     let saveError = null
-    if (Object.keys(fields).length) saveError = await saveTodayCheckin(patient, todayRow, fields)
+    if (Object.keys(fields).length) saveError = await saveTodayCheckin(patient, fields)
     for (const { item, value, tag } of measures) {
       if (saveError) break
       saveError = await saveMeasurement(patient, { key: item.key, label: item.label, unit: item.unit, value, text: tag || null })
@@ -202,8 +198,8 @@ function App() {
     if (!saveError && symptoms.length) {
       saveError = await saveMeasurement(patient, { key: SYMPTOM_KEY, label: '哪里不舒服', text: symptoms.join('、') })
     }
-    setSaving(false)
     await loadPatientData(patient.patient_id)
+    setSaving(false)
     return saveError
   }
 
@@ -303,6 +299,13 @@ function App() {
         <button className="elder-primary" onClick={() => { setLoading(true); setError(''); loadPatients() }}>再试一次</button>
       </div>
     )
+  }
+
+  if (loadedPatientId !== patientId) {
+    return <div className="elder-status">
+      {error ? <><p role="alert">{error}</p><button className="elder-primary" onClick={() => { clearAlerts(); loadPatientData(patientId) }}>再试一次</button></>
+        : <><span className="spinner" /><p>正在打开记录…</p></>}
+    </div>
   }
 
   if (mode === 'family') {
