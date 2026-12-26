@@ -24,8 +24,8 @@ import FamilyMode from './family/FamilyMode'
 
 const brandIcon = document.querySelector('link[rel="icon"]')?.href
 
-function App() {
-  const [mode, setMode] = useState('elder')
+function App({ selected, onManage, onLogout }) {
+  const [mode, setMode] = useState(selected && selected.role !== 'elder' ? 'family' : 'elder')
   // 首页直接记录，切换到其他页面时保留对话。
   const [elderPage, setElderPage] = useState('today')
   const [profile, setProfile] = useState(false)
@@ -90,7 +90,7 @@ function App() {
   const activePatient = useRef('')
   const loadPatients = useCallback(async () => {
     try {
-      const data = await request('patients')
+      const data = selected ? [selected] : await request('patients')
       setPatients(data)
       setPatientId(data[0]?.patient_id || '')
     } catch {
@@ -98,7 +98,7 @@ function App() {
     } finally {
       setLoading(false)
     }
-  }, [])
+  }, [selected])
 
   const loadPatientData = useCallback(async (id) => {
     if (!id || activePatient.current !== id) return
@@ -238,7 +238,7 @@ function App() {
   }
 
   async function savePhotoUpload(photo) {
-    const { error: saveError, recordId } = await savePhotoRecord(patient, { recordType: photo.type, recordDate: photo.date })
+    const { error: saveError, recordId } = await savePhotoRecord(patient, { recordType: photo.type, recordDate: photo.date, dataUrl: photo.dataUrl })
     if (saveError) return saveError
     if (!savePhoto(recordId, photo.dataUrl)) setNotice('病历已保存，但这台设备空间不够，原图没有存下来。')
     if (photo.type === '处方' && sms.notifyFamily) {
@@ -337,9 +337,9 @@ function App() {
     </div>
   }
 
-  if (mode === 'family') {
+  if (mode === 'family' && selected?.role !== 'elder') {
     return (
-      <FamilyMode
+      <FamilyMode onManage={onManage}
         patient={patient}
         patients={patients}
         patientId={patientId}
@@ -392,7 +392,7 @@ function App() {
           <Portrait patient={patient} />
           {displayPatientName(patient.display_name)}<ChevronDown size={20}/>
         </button>}
-        <small>{trial ? '内测' : '模拟数据'}</small>
+        <small>{trial ? '内测' : selected ? (selected.role==='elder'?'长辈':'家庭') : '模拟数据'}</small>
         <VoiceSettings auto={autoSpeak} settings={speech}
           onAuto={value => { saveAutoSpeak(value); setAutoSpeak(value) }}
           onChange={value => { saveVoiceSettings(value); setSpeech(value) }} />
@@ -407,14 +407,14 @@ function App() {
       {profile && !showInstall && <Sheet label="我的资料" onClose={() => setProfile(false)}>
         <h2>我的资料</h2>
         {trial && <button className="elder-secondary" onClick={resetTrial}>重置内测</button>}
-        <label>切换模拟档案
+         {selected ? <button className="elder-secondary" onClick={selected.role==='elder'?onLogout:onManage}>{selected.role==='elder'?'退出长辈设备':'我的家庭 · 切换长辈'}</button> : <label>切换模拟档案
           <select aria-label="切换长辈" value={patientId} onChange={event => {
             setProfile(false)
             if (event.target.value !== patientId) changePatient(event.target.value)
           }}>
             {patients.map(item => <option key={item.patient_id} value={item.patient_id}>{displayPatientName(item.display_name)} · {item.patient_id}</option>)}
           </select>
-        </label>
+        </label>}
         <dl>
           <div><dt>年龄</dt><dd>{patient.age_years ? patient.age_years + ' 岁' : '未记录'}</dd></div>
           <div><dt>居住情况</dt><dd>{patient.living_arrangement || '未记录'}</dd></div>
@@ -456,7 +456,7 @@ function App() {
           measurements={measurements}
           notifyStatus={notifyStatus}
           onEnableNotifications={enableNotifications}
-          onOpenFamily={() => setMode('family')}
+          onOpenFamily={selected?.role==='elder'?null:() => setMode('family')}
         />
       )}
       {loadedPatientId === patientId && (

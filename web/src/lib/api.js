@@ -12,6 +12,7 @@ export async function request(action, patientId, details = {}) {
     body: JSON.stringify({ action, patientId, ...details }),
   })
   const result = await response.json()
+  if (response.status === 401 || response.status === 403) window.dispatchEvent(new Event('access-ended'))
   if (!response.ok) throw Error(result.error || '暂时无法连接，请稍后再试。')
   return result
 }

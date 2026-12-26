@@ -1,7 +1,7 @@
 import { defineConfig, loadEnv } from 'vite'
 import react from '@vitejs/plugin-react'
 import pg from 'pg'
-import { handleApi } from './server/api.js'
+import { familyApi } from './server/family.js'
 import { readSeed } from './server/seed.js'
 
 export default defineConfig(({ mode, command }) => {
@@ -26,7 +26,7 @@ export default defineConfig(({ mode, command }) => {
             method: req.method, headers: req.headers,
             ...(req.method === 'POST' && { body: req, duplex: 'half' }),
           })
-          const response = await handleApi(request, async (sql, args) => (await pool.query(sql, args)).rows, env.DEEPSEEK_API_KEY)
+          const response = await familyApi(request, pool, new URL(request.url).origin)
           res.writeHead(response.status, Object.fromEntries(response.headers))
           res.end(await response.text())
         })

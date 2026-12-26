@@ -1,13 +1,29 @@
-// 演示版：用药清单、记录项目设置、打卡、复诊日期、想问医生的问题、病历照片和短信设置
-// 只保存在这台设备的浏览器里。正式版需要放进数据库。
+import { request } from './api'
+import { trial, storagePrefix as PREFIX } from './trial'
+
+const demo = trial || __LOCAL_DEMO__
+let cache = {}
+let active = ''
+let pending = Promise.resolve()
+export const flushSettings = () => pending
+
+export function loadSettings(id, settings = {}) {
+  active = id
+  cache = settings
+}
+function remoteKey(key) {
+  return key.replace(':' + active, '')
+}
+const privateKey = key => !demo && !['autospeak','speech'].includes(key)
 
 import { defaultItems } from './items'
 import { DEFAULT_REMINDER_SETTINGS } from './reminders'
 
-import { storagePrefix as PREFIX } from './trial'
+
 
 function read(key, fallback) {
   try {
+    if (privateKey(key)) return cache[remoteKey(key)] ?? fallback
     const raw = window.localStorage.getItem(PREFIX + key)
     return raw == null ? fallback : JSON.parse(raw)
   } catch {
@@ -17,6 +33,17 @@ function read(key, fallback) {
 
 function write(key, value) {
   try {
+    if (privateKey(key)) {
+      if (key.startsWith('photo:')) { cache[key] = value; return true }
+      const id = active
+      if (!id || !key.includes(':' + id)) return false
+      const field = remoteKey(key)
+      cache[field] = value
+      const details = { key: field, value: structuredClone(value) }
+      pending = pending.then(() => request('saveSetting', id, details))
+        .catch(() => window.dispatchEvent(new Event('sync-error')))
+      return true
+    }
     window.localStorage.setItem(PREFIX + key, JSON.stringify(value))
     return true
   } catch {
@@ -29,7 +56,7 @@ export function getMedications(patient) {
   const saved = read(`meds:${patient.patient_id}`, null)
   if (saved) return saved
   // 有高血压的模拟老人，预设一种示例降压药，方便演示提醒和打卡
-  if ((patient.history_summary || '').includes('高血压')) {
+  if (demo && (patient.history_summary || '').includes('高血压')) {
     return [{ id: 'demo-bp', name: '降压药（示例）', dose: '1片', times: ['08:00'] }]
   }
   return []
@@ -91,7 +118,7 @@ export function savePhoto(recordId, dataUrl) {
   return write(`photo:${recordId}`, dataUrl)
 }
 
-// 照护人和他们的电话只存在这台手机上，不进共享数据库
+// 联系人资料不授予账号访问权限
 export function getCaregivers(patient) {
   const saved = read(`caregivers:${patient.patient_id}`, null)
   if (saved) return saved

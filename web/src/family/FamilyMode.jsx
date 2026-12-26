@@ -36,7 +36,7 @@ export default function FamilyMode(props) {
     <div className="care-shell">
       <header className="care-header">
         <button className="care-back" onClick={onExit}><ChevronLeft size={22}/>长辈端</button>
-        <strong>照护模式</strong>
+        {props.onManage ? <button className="care-back" onClick={props.onManage}><Users size={19}/>我的家庭</button> : <strong>照护模式</strong>}
         <span><Portrait patient={patient} />{displayPatientName(patient.display_name)}</span>
       </header>
 
@@ -47,7 +47,7 @@ export default function FamilyMode(props) {
         {section === 'visit' && <VisitAndRecords {...props} tab={visitTab} setTab={setVisitTab} />}
         {section === 'people' && <Caregivers {...props} />}
         {section === 'settings' && <Settings {...props} />}
-        <footer className="page-footer"><span>模拟资料 · 仅用于沟通，不作诊疗依据</span></footer>
+        <footer className="page-footer"><span>{!props.onManage && '模拟资料 · '}仅用于沟通，不作诊疗依据</span></footer>
       </main>
 
       <nav className="care-tabs" aria-label="照护模式导航">
@@ -146,14 +146,14 @@ function Settings(props) {
   return <>
     <h1>照护设置</h1>
     <div className="profile-summary"><Portrait patient={props.patient}/>
-      <div><strong>{displayPatientName(props.patient.display_name)}</strong><small>模拟档案 · {props.patient.age_years} 岁</small></div>
+      <div><strong>{displayPatientName(props.patient.display_name)}</strong><small>{props.onManage?'家庭档案':'模拟档案'} · {props.patient.age_years} 岁</small></div>
     </div>
     <div className="care-links">
       {options.map(([Icon, label, count], index) => <button key={label} onClick={() => setTab(index)}>
         <Icon/>{label}<small>{count}</small><ChevronRight/>
       </button>)}
     </div>
-    <p className="care-hint">设置只保存在本机，更改后会同步到这台设备的长辈端。</p>
+    <p className="care-hint">{props.onManage?'设置与已绑定成员共享，重新打开档案可获取更新。':'设置只保存在本机，更改后会同步到这台设备的长辈端。'}</p>
   </>
 }
 
@@ -686,7 +686,7 @@ function Caregivers(props) {
       <h1>照护人</h1>
       <Sections options={['联系人', '通信记录', '短信提醒']} value={tab} onChange={setTab}/>
       <section className="panel" hidden={tab !== 0}>
-        <div className="panel-heading"><div><h2>{displayPatientName(patient.display_name)}的照护人</h2><p>仅保存在本机，请使用虚构号码。</p></div></div>
+        <div className="panel-heading"><div><h2>{displayPatientName(patient.display_name)}的照护人</h2><p>联系人不会自动获得档案权限，请使用虚构号码。</p></div></div>
         {caregivers.length ? caregivers.map((person) => (
           <div className="caregiver-row" key={person.id}>
             <Users/>

@@ -1,5 +1,5 @@
 // 课堂内测使用独立的启动地址与本机存储，不调用共享档案或问答接口。
-export const trial = /\/trial(?:\/index\.html|\/)?$/.test(location.pathname)
+export const trial = location.protocol === 'file:' || /\/trial(?:\/index\.html|\/)?$/.test(location.pathname)
 export const storagePrefix = trial ? 'sycare-trial:' : 'sycare:'
 
 export function resetTrial() {

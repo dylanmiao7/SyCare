@@ -4,9 +4,9 @@ import { PHOTO_SOURCE, UNVERIFIED } from './recordLabels'
 
 export { isPhotoRecord, isUnverified } from './recordLabels'
 
-async function save(action, patient, row) {
+async function save(action, patient, row, photo) {
   try {
-    await request(action, patient.patient_id, { row: { patient_id: patient.patient_id, ...row } })
+    await request(action, patient.patient_id, { photo, row: { patient_id: patient.patient_id, ...row } })
     return null
   } catch (error) {
     return error
@@ -25,14 +25,14 @@ export function saveMeasurement(patient, { key, label, unit = null, value = null
   })
 }
 
-export async function savePhotoRecord(patient, { recordType, recordDate }) {
+export async function savePhotoRecord(patient, { recordType, recordDate, dataUrl }) {
   const recordId = 'REC-' + crypto.randomUUID()
   const error = await save('record', patient, {
     record_id: recordId, record_date: recordDate, record_type: recordType,
     source_label: PHOTO_SOURCE + '·' + UNVERIFIED,
     record_text: `老人拍照上传的${recordType}照片。照片里的文字还没有识别和核对，请以原图为准。`,
     text_status: 'unverified_photo',
-  })
+  }, dataUrl)
   return { error, recordId }
 }
 

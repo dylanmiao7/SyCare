@@ -105,7 +105,7 @@ export function speak(text, { voice, rate = 1 }, finish) {
   }
   const clip = recording(text, voice)
   if (!clip) return synthesize()
-  const player = new Audio((import.meta.env?.BASE_URL || '/') + 'voice/' + clip + '.mp3')
+  const player = new Audio(window.sycareAudio?.[clip] || (import.meta.env?.BASE_URL || '/') + 'voice/' + clip + '.mp3')
   current.audio = player
   player.playbackRate = rate
   player.onended = () => done()

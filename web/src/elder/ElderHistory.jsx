@@ -68,7 +68,7 @@ export default function ElderHistory({ onToday, checkins, items, measurements, n
       </section> : <button className="elder-primary" onClick={onToday}>记下今天的情况</button>}
       <section className="record-options">
         {notifyStatus !== 'granted' && notifyStatus !== 'trial' && <button onClick={() => setNotifications(true)}><Bell/>打开提醒<ChevronRight/></button>}
-        <button onClick={onOpenFamily}><Users/>照护模式<ChevronRight/></button>
+        {onOpenFamily && <button onClick={onOpenFamily}><Users/>照护模式<ChevronRight/></button>}
       </section>
       {notifications && <Sheet label="提醒设置" onClose={() => setNotifications(false)}>
         {notifyStatus === 'granted' ? <h2>提醒已打开</h2> : <NotifyCard status={notifyStatus} onEnable={onEnableNotifications} />}
