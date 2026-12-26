@@ -10,7 +10,7 @@ self.addEventListener('push', (event) => {
   event.waitUntil(self.registration.showNotification(data.title || '小安提醒', {
     body: data.body || '',
     tag: data.key || 'sycare',
-    icon: 'icon-192.png',
+    icon: 'icon-192.png?v=xiaoan1',
     data: { key: data.key },
   }))
 })

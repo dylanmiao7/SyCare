@@ -54,8 +54,8 @@ export async function showNotification({ title, body, key }) {
   const options = {
     body,
     tag: key,
-    icon: `${import.meta.env.BASE_URL}icon-192.png`,
-    badge: `${import.meta.env.BASE_URL}icon-192.png`,
+    icon: `${import.meta.env.BASE_URL}icon-192.png?v=xiaoan1`,
+    badge: `${import.meta.env.BASE_URL}icon-192.png?v=xiaoan1`,
     data: { key },
   }
   try {
