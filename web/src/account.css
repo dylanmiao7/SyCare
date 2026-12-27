@@ -46,3 +46,12 @@
  .entry fieldset {padding:32px 24px}
  .entry label,.entry .choices button {font-size:18px}
 }
+@media(max-height:800px){
+ .entry[data-step="activate"] header {padding-block:calc(14px + var(--safe-top)) 16px}
+ .entry[data-step="activate"] fieldset {padding-block:16px 10px;gap:6px}
+ .entry[data-step="activate"] form {gap:11px}
+ .entry[data-step="activate"] label {font-size:16px;gap:4px}
+ .entry[data-step="activate"] input {padding-block:11px;min-height:46px}
+ .entry[data-step="activate"] small {font-size:14px}
+ .entry[data-step="activate"] .primary {margin-top:0}
+}

@@ -205,7 +205,7 @@ export default function Account() {
       invite.code
   return (
     <main className="account">
-      <section className="entry">
+      <section className="entry" data-step={page}>
         <header>
           <strong>SyCare</strong>
           <h1>{titles[page]}</h1>
@@ -288,7 +288,6 @@ export default function Account() {
                   <>
                     {page === 'activate' && (
                       <>
-                        <small>每张激活卡可注册一个账号。</small>
                         <label>
                           激活码
                           <input
@@ -339,7 +338,7 @@ export default function Account() {
                             placeholder="再输入一次密码"
                           />
                         </label>
-                        <small>请保存好账号和密码，目前暂不支持自助找回。</small>
+                        <small>请保存好账号和密码，暂不支持自助找回。</small>
                       </>
                     )}
                   </>
@@ -348,7 +347,7 @@ export default function Account() {
                   {busy
                     ? '请稍候…'
                     : page === 'activate'
-                      ? '下一步，填写长辈资料'
+                      ? '注册并填写长辈资料'
                       : page === 'sms'
                         ? '验证并登录'
                         : page === 'linkPhone'
