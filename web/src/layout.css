@@ -8,7 +8,7 @@
 .app-brand { display:none }
 .daily { gap:clamp(10px,1.65dvh,16px); padding-top:6px }
 .morning {
-  position:relative; isolation:isolate; flex:none; display:flex; align-items:center;
+  position:relative; isolation:isolate; flex:none; display:flex; align-items:center; overflow:hidden;
   padding:16px; border-radius:26px;
   background:linear-gradient(90deg,#e3f4ffed,transparent 88%),url('./assets/meadow.webp') center 70%/cover;
   box-shadow:inset 0 0 0 1px #fff9,var(--shadow);
@@ -17,7 +17,7 @@
 .morning h1 { font-size:clamp(21px,5.95vw,27px); color:#142e56; }
 .morning p { font-size:17px; margin:5px 0 12px; color:#314c73; }
 .morning .assistant-avatar {
-  position:absolute; right:1%; bottom:6%; width:38%; height:88%; object-fit:contain;
+  position:absolute; right:0; bottom:0; width:40%; height:94%; object-fit:contain; object-position:center bottom;
   filter:drop-shadow(0 5px 5px #2c4d7b22); z-index:-1;
 }
 .morning .speak-now {
@@ -54,7 +54,7 @@
 .elder-shell .elder-tabs button[aria-current] { background:#ecf3ff; border-radius:18px }
 .elder-tabs { gap:6px }
 .chat-intro .chat-row:first-child { align-items:center; padding:24px 12px; border-radius:24px; background:url('./assets/meadow.webp') center / cover }
-.chat-intro .chat-row:first-child .assistant-avatar { width:30%; height:auto; background:transparent; border-radius:0 }
+.chat-intro .chat-row:first-child .assistant-avatar { width:29%; height:auto; background:#e5f3ff; border-radius:50%; box-shadow:0 0 0 3px #ffffffb5 }
 .chat-intro .chat-row:first-child .chat-bubble { border-radius:22px 22px 22px 6px; padding:14px }
 .suggestions h2 { font-size:19px; margin:24px 0 10px; color:#495977 }
 .suggestions .chat-shortcuts button { font-size:19px; min-height:64px }
@@ -89,7 +89,7 @@
   .morning h1 { font-size:36px; letter-spacing:.02em }
   .morning p { margin:10px 0 22px; font-size:22px }
   .morning .speak-now { font-size:21px; padding:0 24px; min-height:56px; gap:10px }
-  .morning .assistant-avatar { right:8%; width:32%; bottom:5%; height:90% }
+  .morning .assistant-avatar { right:8%; width:32%; bottom:0; height:92% }
   .daily .medicine { padding:17px 26px; gap:18px }
   .daily .check-medicine { min-width:120px; min-height:52px; font-size:20px }
   .daily .dose-art { width:58px; height:58px; border-radius:18px }
