@@ -83,7 +83,6 @@ dialog::backdrop {background:#10234d77;backdrop-filter:blur(5px)}
   :root {--bar:66px}
   .wrap {width:min(91%,560px)}
   nav {gap:16px}
-  nav span {display:none}
   .logo {font-size:23px;gap:6px}
   .logo img {width:36px;border-radius:11px}
   .primary {padding-inline:14px;font-size:14px}
@@ -112,7 +111,7 @@ dialog::backdrop {background:#10234d77;backdrop-filter:blur(5px)}
   nav svg {width:17px}
   nav button {gap:4px}
   nav .primary {padding:0 10px;min-height:39px}
-  .tour b {font-size:13px}
+  .tour b {font-size:13px;text-wrap:balance}
   .sheet {padding:30px 20px}
 }
 @media(max-width:375px){

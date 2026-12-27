@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { QRCodeSVG } from 'qrcode.react'
-import { ArrowDown, ArrowUpRight, Check, ChevronRight, Copy, Globe2, HeartPulse, MessageCircleMore, RotateCcw, Smartphone, Users, X } from 'lucide-react'
+import { ArrowDown, ArrowUpRight, ChevronRight, Globe2, HeartPulse, MessageCircleMore, RotateCcw, Smartphone, Users, X } from 'lucide-react'
 import './showcase.css'
 
 const standaloneSite = import.meta.env.MODE === 'website'
@@ -29,7 +29,7 @@ function Install({ t, close }) {
       <p>{t('电脑上扫码，或在手机上点上方按钮。','Scan the code or open the demo on your phone.')}</p>
       <p><b>iPhone</b>　{t('用 Safari 打开，点「共享」→「添加到主屏幕」。若出现「作为网页 App 打开」，请开启后点「添加」。','In Safari, choose Share → Add to Home Screen. Enable Open as Web App if shown, then tap Add.')}</p>
       <p><b>Android</b>　{t('在 Chrome 菜单里选「添加到主屏幕」或「安装应用」。','In Chrome, open the menu and select Add to Home screen or Install app.')}</p>
-      <small>{t('安装的是网页版应用，图标名为「SyCare 内测」。仅用模拟资料，记录保存在这台设备上。','This web app appears as “SyCare 内测”. Use fictional details only. Demo entries stay on this device.')}</small>
+      <small>{t('安装的是网页版应用，图标名为「SyCare 内测」。仅用模拟资料，记录保存在这台设备上。','The app opens in Mandarin. Use sample information only. Your demo entries stay on this device.')}</small>
     </div>
   </dialog>
 }
@@ -37,18 +37,16 @@ function Install({ t, close }) {
 function Showcase() {
   const [en, setEn] = useState(initial.get('lang') !== 'zh')
   const [install, setInstall] = useState(false)
-  const [copied, setCopied] = useState(false)
   const [view, setView] = useState('today')
   const [revision, setRevision] = useState(0)
   const frame = useRef(null)
   const nextView = useRef(null)
   const ready = useRef(false)
-  const timer = useRef(null)
   const t = (zh, english) => en ? english : zh
   const steps = [
-    [HeartPulse, t('长辈的一天','Daily check-in'), t('点「记睡眠」，试着记录昨晚睡了多久。','Choose the moon (记睡眠), adjust the hours and tap 保存 to save.')],
-    [MessageCircleMore, t('和小安聊聊','Talk to Xiao’an'), t('点蓝色示例句，看小安如何听懂「七个半小时」。','Tap the blue example to convert “seven and a half hours” into 7.5. Confirm with 对，保存.')],
-    [Users, t('换到家人的视角','Caregiver view'), t('点选日期看血压，再展开「每天的记录」核对睡眠。','Pick a date for a reading. Open the calendar row 每天的记录 to check sleep.')],
+    [HeartPulse, t('长辈的一天','Daily check-in'), t('点「记睡眠」，试着记录昨晚睡了多久。','Tap the moon, adjust the hours with + or −, then tap the blue button to save.')],
+    [MessageCircleMore, t('和小安聊聊','Talk to Xiao’an'), t('点蓝色示例句，看小安如何听懂「七个半小时」。','Tap the blue example. When Xiao’an shows 7.5 hours, tap the blue button to confirm.')],
+    [Users, t('换到家人的视角','Caregiver view'), t('点选日期看血压，再展开「每天的记录」核对睡眠。','Tap a date to see a blood pressure reading. Tap the calendar icon to review sleep records.')],
   ]
   useEffect(() => {
     document.documentElement.lang = en ? 'en' : 'zh-CN'
@@ -56,7 +54,6 @@ function Showcase() {
     if (en) project.searchParams.delete('lang')
     else project.searchParams.set('lang','zh')
     history.replaceState(null,'',project.href + location.hash)
-    setCopied(false)
   }, [en])
   // Keep the embedded app at a phone viewport even on short laptop screens.
   useEffect(() => {
@@ -85,7 +82,7 @@ function Showcase() {
       if (event.data?.type === 'sycare:active') setView(event.data.view)
     }
     window.addEventListener('message', sync)
-    return () => { window.removeEventListener('message',sync); clearTimeout(timer.current) }
+    return () => window.removeEventListener('message', sync)
   }, [])
   function select(id) {
     setView(id)
@@ -99,14 +96,6 @@ function Showcase() {
     setView('today')
     setRevision(i => i+1)
   }
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(project.href)
-      clearTimeout(timer.current)
-      setCopied(true)
-      timer.current = setTimeout(() => setCopied(false),2400)
-    } catch { window.prompt(t('复制作品链接','Copy the project link'),project.href) }
-  }
   const notes = [
     [t('如何少填一张表？','Can we skip the form?'),t('长辈说“我昨晚睡了七个半小时”，小安把它整理成 7.5 小时。先显示结果，让本人确认或重说，确认后才写进记录。','“I slept seven and a half hours” becomes a proposed entry of 7.5 hours. The speaker can confirm or try again before anything is saved.')],
     [t('家人怎么核对？','What can families verify?'),t('长辈端一次只问一件事。照护端把最近七条记录放在一起，保留缺测空位。家人可以按日期核对读数，把想问的问题带去复诊。','Older adults see one task at a time. The caregiver chart keeps gaps for missing readings. Families can check each date and prepare questions for a visit.')],
@@ -116,10 +105,7 @@ function Showcase() {
     <header><div className="wrap bar">
       <a className="logo" href="#demo"><img src={import.meta.env.BASE_URL+'apple-touch-icon.png'} alt=""/>SyCare</a>
       <nav>
-        <button onClick={() => setEn(!en)}><Globe2/>{t('EN','中文')}</button>
-        <button onClick={copy} aria-label={t('复制作品链接','Copy project link')} title={t('复制作品链接','Copy project link')}>
-          {copied ? <Check/> : <Copy/>}<span>{copied ? t('已复制','Copied') : t('复制链接','Copy link')}</span>
-        </button>
+        <button onClick={() => setEn(!en)}><Globe2/>{t('English','Chinese')}</button>
         <button className="primary" onClick={() => setInstall(true)}><Smartphone/>{t('下载 App','Download app')}</button>
       </nav>
     </div></header>
@@ -162,7 +148,7 @@ function Showcase() {
         <div className="fine">{t('仅供作品演示，请勿输入真实健康信息。操作记录在刷新后清除。语音识别可能使用浏览器的联网服务。','Please use fictional details. Refreshing clears the demo. Browser speech recognition may use online services.')}</div>
       </section>
     </main>
-    <footer className="wrap"><a href={en ? 'https://myoung.ai/#works' : 'https://myoung.ai/?lang=zh#works'} target="_blank" rel="noopener">Myoung.ai <ArrowUpRight size={16}/></a>
+    <footer className="wrap">
       <a href={previewUrl} target="_blank" rel="noopener">{t('全屏体验','Full demo')}<ArrowUpRight size={16}/></a>
       <a href={appBase.href}>{t('家庭账号登录','Family sign-in')}<ArrowUpRight size={16}/></a>
     </footer>
