@@ -2,7 +2,7 @@
 // 规则全部写在这里，不让 AI 自己判断；话术是固定的，不诊断、不提用药。
 // 下面的天数、数值都是课堂示例，需要临床老师核对后才能用在真实老人身上。
 
-import { daysBetween, hasBloodPressure, localDate } from './format'
+import { daysBetween, hasBloodPressure, localDate } from './format.js'
 
 export const REMINDER_RULES = {
   trendDays: 7, // 看最近几天的血压
@@ -19,6 +19,7 @@ export const REMINDER_RULES = {
 // 照护模式里能单独开关的提醒，按优先级排列：一天条数有限时，先发前面的
 export const REMINDER_TYPES = [
   { key: 'bpTrend', label: '血压这几天往上走', hint: '最近 3 次的平均高压比之前高 10 以上，并且在 130 以上' },
+  { key: 'daily_safe', label: '每天报平安', hint: '约定时间到了还没报平安时提醒本人，不通知家人' },
   { key: 'quietDays', label: '两天没有记录，问问还好吗', hint: '昨天和前天都没有任何记录' },
   { key: 'lowMood', label: '心情不太好，问问想不想聊聊', hint: '最近两次心情都是"不太好"，或今天说想找人聊' },
   { key: 'missedToday', label: '今天还没记录', hint: `晚上 ${REMINDER_RULES.missedTime} 以后今天还没有任何记录` },
@@ -61,11 +62,14 @@ export function bpTrend(checkins, today = localDate()) {
 }
 
 // 返回现在符合条件的提醒（还没考虑今天发过几条），每条带固定话术
-export function dueReminders({ checkins, measurements, items, lastChatDate, now = new Date() }) {
+export function dueReminders({ checkins, measurements, items, lastChatDate, safetyTime = '09:00', now = new Date() }) {
   const today = localDate()
   const time = clock(now)
   const todayRow = checkins.find((row) => row.record_date === today)
   const due = []
+  if (time >= safetyTime && !measurements.some(m => m.record_date === today && m.item_key === 'daily_safe')) {
+    due.push({ key: 'daily_safe', title: '到报平安的时间了', text: '请到“今天”页点一下“我平安”。', reason: '每天约定 ' + safetyTime })
+  }
 
   if (items.some((item) => item.kind === 'bp')) {
     const trend = bpTrend(checkins, today)

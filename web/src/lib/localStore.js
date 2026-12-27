@@ -158,6 +158,21 @@ export function saveReminderSettings(patientId, settings) {
 }
 
 // 今天已经发过的提醒，每种一天最多一次
+// Keep the time and contacts in the same fields used by the care settings.
+export async function saveDailySetting(patientId, key, value) {
+  if (demo) {
+    if (!write(key + ':' + patientId, value)) throw Error('保存失败')
+    return
+  }
+  const task = pending.then(async () => {
+    if (!active || active !== patientId) throw Error('档案已切换')
+    await request('saveSetting', patientId, { key, value })
+    if (active === patientId) cache[key] = value
+  })
+  pending = task.catch(() => {})
+  await task
+}
+
 export function getReminderLog(patientId, date) {
   return read(`reminderlog:${patientId}:${date}`, [])
 }

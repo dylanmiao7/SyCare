@@ -1,11 +1,11 @@
 import { useState } from 'react'
-import { HeartPulse, Moon, Smile, MessageCircle, Activity, StickyNote, CalendarDays, ChevronLeft, ChevronRight, Users, Bell } from 'lucide-react'
+import { CircleCheck, HeartPulse, Moon, Smile, MessageCircle, Activity, StickyNote, CalendarDays, ChevronLeft, ChevronRight, Users, Bell } from 'lucide-react'
 import { hasBloodPressure, localDate, monthDay, shortDate } from '../lib/format'
 import { SYMPTOM_KEY, formatValue } from '../lib/items'
 import Sheet from './Sheet'
 import NotifyCard from './NotifyCard'
 
-const symbols = { 血压: HeartPulse, 睡眠: Moon, 心情: Smile, 备注: StickyNote, 想聊聊: MessageCircle }
+const symbols = { 报平安: CircleCheck, 血压: HeartPulse, 睡眠: Moon, 心情: Smile, 备注: StickyNote, 想聊聊: MessageCircle }
 
 export default function ElderHistory({ onToday, checkins, items, measurements, notifyStatus, onEnableNotifications, onOpenFamily }) {
   const [selected, setSelected] = useState('')
@@ -15,6 +15,8 @@ export default function ElderHistory({ onToday, checkins, items, measurements, n
     const row = checkins.find((checkin) => checkin.record_date === date)
     const ofDay = measurements.filter((measurement) => measurement.record_date === date)
     const lines = []
+    const safe = ofDay.find(item => item.item_key === 'daily_safe')
+    if (safe) lines.push(['报平安', safe.value_text + ' 已记录'])
     if (hasBloodPressure(row)) lines.push(['血压', `${row.systolic_mmhg} / ${row.diastolic_mmhg}${row.pulse_bpm ? `，心跳 ${row.pulse_bpm}` : ''}`])
     items.filter((item) => item.kind === 'number').forEach((item) => {
       const readings = ofDay.filter((measurement) => measurement.item_key === item.key && measurement.value_num != null)

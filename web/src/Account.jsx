@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { ChevronRight, Users, Plus, QrCode, LogOut, ShieldCheck, Smartphone, Copy, Check } from 'lucide-react'
+import { ChevronRight, Users, Plus, QrCode, LogOut, Smartphone, Copy, Check } from 'lucide-react'
 import { QRCodeSVG } from 'qrcode.react'
 import App from './App'
 import AssistantAvatar from './elder/AssistantAvatar'
@@ -13,7 +13,7 @@ const incoming = link.get('bind') || link.get('join') || ''
 const activation = link.get('activate') || ''
 if (incoming || activation) history.replaceState(null, '', location.pathname)
 const titles = {
-  login: '账号登录',
+  login: '欢迎回来',
   activate: '激活码注册',
   sms: '手机号登录',
   signup: '手机号注册',
@@ -71,7 +71,7 @@ export default function Account() {
     loadSettings(p.patient_id, data)
     setSelected(p)
   }
-  async function home(initial = false) {
+  async function home(initial = false, enter = initial) {
     await flushSettings()
     go('loading')
     setSelected(null)
@@ -92,10 +92,15 @@ export default function Account() {
       return
     }
     if (!data.name) return go(data.sms ? 'sms' : 'login')
-    go(joinAfter && !data.elder ? 'join' : 'home')
+    if (joinAfter && !data.elder) return go('join')
+    if (enter && !data.elder) {
+      if (!data.patients.length) return go('create')
+      if (data.patients.length === 1) return open(data.patients[0])
+    }
+    go('home')
   }
   async function logout() {
-    if (user.elder && !confirm('退出后需要家人重新生成邀请码，确定退出？')) return
+    if (user.elder && !confirm('退出后需重新登录，确定退出？')) return
     await flushSettings()
     await call('logout')
     channel?.postMessage('logout')
@@ -176,7 +181,7 @@ export default function Account() {
         await call(page, fields)
       }
       if (auth || page === 'bind') channel?.postMessage('login')
-      await home()
+      await home(false, auth || page === 'create')
     })
   }
   if (selected)
@@ -204,15 +209,7 @@ export default function Account() {
         <header>
           <strong>SyCare</strong>
           <h1>{titles[page]}</h1>
-          <p>
-            {signed
-              ? page === 'members'
-                ? profile.display_name + '的档案'
-                : user.name
-              : page === 'bind'
-                ? '用家人给的长辈邀请码'
-                : '和小安一起，照顾家人'}
-          </p>
+          {signed && <p>{page === 'members' ? profile.display_name + '的档案' : user.name}</p>}
           <AssistantAvatar size={128} />
         </header>
         <fieldset disabled={busy}>
@@ -291,9 +288,9 @@ export default function Account() {
                   <>
                     {page === 'activate' && (
                       <>
-                        <small>仅限受邀用户。每个激活码只能使用一次，注册后用账号和密码登录。</small>
+                        <small>每张激活卡可注册一个账号。</small>
                         <label>
-                          专属激活码
+                          激活码
                           <input
                             name="activation"
                             required
@@ -306,14 +303,14 @@ export default function Account() {
                       </>
                     )}
                     <label>
-                      {page === 'activate' ? '设置账号名' : '家属账号'}
+                      {page === 'activate' ? '设置账号名' : '账号'}
                       <input
                         name="name"
                         autoComplete="username"
                         required
                         minLength={4}
                         maxLength={32}
-                        placeholder="字母开头，至少 4 位"
+                        placeholder={page === 'login' ? '请输入账号' : '字母开头，至少 4 位'}
                       />
                     </label>
                     <label>
@@ -325,7 +322,7 @@ export default function Account() {
                         required
                         minLength={10}
                         maxLength={128}
-                        placeholder="至少 10 位"
+                        placeholder={page === 'login' ? '请输入密码' : '至少 10 位'}
                       />
                     </label>
                     {page === 'activate' && (
@@ -351,7 +348,7 @@ export default function Account() {
                   {busy
                     ? '请稍候…'
                     : page === 'activate'
-                      ? '激活并登录'
+                      ? '下一步，填写长辈资料'
                       : page === 'sms'
                         ? '验证并登录'
                         : page === 'linkPhone'
@@ -366,25 +363,13 @@ export default function Account() {
                   <div className="choices">
                     {page !== 'login' && <button onClick={() => go('login')}>账号登录</button>}
                     {!user.sms && page !== 'activate' && (
-                      <button onClick={() => go('activate')}>首次使用？用激活码注册</button>
+                      <button onClick={() => go('activate')}>用激活码注册</button>
                     )}
                     {user.sms && page !== 'signup' && (
                       <button onClick={() => go('signup')}>新用户注册</button>
                     )}
                     {user.sms && page !== 'sms' && <button onClick={() => go('sms')}>手机验证码登录</button>}
                   </div>
-                  <button
-                    className="bind"
-                    onClick={() => {
-                      setCode('')
-                      setJoinAfter(false)
-                      go('bind')
-                    }}
-                  >
-                    <QrCode />
-                    我是长辈，输入邀请码
-                    <ChevronRight />
-                  </button>
                 </>
               )}
             </>
@@ -542,21 +527,12 @@ export default function Account() {
                   </small>
                 </div>
               )}
-              {['elder', 'family'].map((role) => (
-                <button
-                  className={role === 'elder' ? 'primary' : 'bind'}
-                  key={role}
-                  onClick={() =>
-                    run(async () => {
-                      setCopied(false)
-                      setInvite(await request('invite', profile.patient_id, { role }))
-                    })
-                  }
-                >
-                  {role === 'elder' ? <Smartphone /> : <Users />}
-                  {role === 'elder' ? '绑定长辈设备' : '邀请其他家属'}
-                </button>
-              ))}
+              <button className="bind" onClick={() => run(async () => {
+                setCopied(false)
+                setInvite(await request('invite', profile.patient_id, { role: 'family' }))
+              })}>
+                <Users />邀请其他家属
+              </button>
             </>
           )}
           {error && <p role="alert">{error}</p>}
@@ -571,12 +547,6 @@ export default function Account() {
             </button>
           )}
         </fieldset>
-        {!signed && (
-          <footer>
-            <ShieldCheck size={17} />
-            家庭档案仅限已授权成员访问<a href="https://sycare-web.pages.dev/" target="_blank" rel="noopener">访问 SyCare 网站</a>
-          </footer>
-        )}
       </section>
     </main>
   )

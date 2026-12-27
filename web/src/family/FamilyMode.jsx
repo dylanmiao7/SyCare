@@ -65,6 +65,7 @@ const WEEKDAYS = ['周日', '周一', '周二', '周三', '周四', '周五', '�
 
 function Daily(props) {
   const { checkins, records, onRecords } = props
+  const safe = props.measurements.find(m => m.item_key === 'daily_safe' && m.record_date === localDate())
   const [shown, setShown] = useState(7)
   const [details, setDetails] = useState(false)
   const recent = checkins.slice(0, 7)
@@ -77,6 +78,10 @@ function Daily(props) {
   return (
     <>
       <h1>健康近况</h1>
+      <div className="daily-summary">
+        <strong>{safe ? '今天 ' + safe.value_text + ' 已报平安' : '今天尚未报平安'}</strong>
+        <span>约定 {props.reminderSettings?.safetyTime || '09:00'} · 不自动发短信</span>
+      </div>
       {(bpRows.length > 0 || props.items.some(item => item.kind === 'bp')) && <BloodPressureChart rows={recent} />}
       <div className="wellness">
         <article><i className="health-art moon" aria-hidden="true"/><h2>平均睡眠</h2>
@@ -684,15 +689,15 @@ function Caregivers(props) {
   return (
     <>
       <h1>照护人</h1>
-      <Sections options={['联系人', '通信记录', '短信提醒']} value={tab} onChange={setTab}/>
+      <Sections options={trial ? ['联系人', '通信记录', '短信预览'] : ['联系人', '通信记录']} value={tab} onChange={setTab}/>
       <section className="panel" hidden={tab !== 0}>
-        <div className="panel-heading"><div><h2>{displayPatientName(patient.display_name)}的照护人</h2><p>联系人不会自动获得档案权限，请使用虚构号码。</p></div></div>
+        <div className="panel-heading"><div><h2>{displayPatientName(patient.display_name)}的照护人</h2><p>联系人无需安装 App，也不会获得档案权限。{trial && '演示请用虚构号码。'}</p></div></div>
         {caregivers.length ? caregivers.map((person) => (
           <div className="caregiver-row" key={person.id}>
             <Users/>
             <div>
               <strong>{person.name}</strong>{person.relation && <small className="muted"> {person.relation}</small>}
-              {person.phone ? <a href={`tel:${person.phone}`}>{person.phone}</a> : <span className="muted">还没有填联系方式</span>}
+              {person.phone ? trial ? <span>{person.phone}</span> : <a href={`tel:${person.phone}`}>{person.phone}</a> : <span className="muted">还没有填联系方式</span>}
             </div>
             <span>
               <button className="text-button" onClick={() => startEdit(person)}>修改</button>
@@ -712,7 +717,7 @@ function Caregivers(props) {
       </section>
 
       <section className="panel contact-history" hidden={tab !== 1}>
-        <div className="panel-heading"><div><h2>通信记录</h2><p>打过电话、见过面可以记在这里；短信提醒也会列在这里。</p></div></div>
+        <div className="panel-heading"><div><h2>通信记录</h2><p>打过电话、见过面，可以记在这里。</p></div></div>
         {caregivers.length > 0 && (
           <form className="med-form" onSubmit={addEntry}>
             <label className="field"><span>和谁</span><select value={selected} onChange={(event) => setEntry({ ...entry, caregiver: event.target.value })}>{caregivers.map((person) => <option key={person.id}>{person.name}</option>)}</select></label>
@@ -729,15 +734,15 @@ function Caregivers(props) {
         )) : <InlineEmpty text="还没有通信记录。" />}
       </section>
 
-      <div hidden={tab !== 2}><Reminders {...props} /></div>
+      {trial && tab === 2 && <Reminders {...props} />}
     </>
   )
 }
 
-function Reminders({ patient, checkins, sms, onSmsChange, onQueueSms, caregivers }) {
+function Reminders({ patient, measurements, reminderSettings, sms, onSmsChange, onQueueSms, caregivers }) {
   const [consent, setConsent] = useState(false)
   const today = localDate()
-  const recordedToday = checkins.some((row) => row.record_date === today)
+  const recordedToday = measurements.some(row => row.record_date === today && row.item_key === 'daily_safe')
   const name = displayPatientName(patient.display_name)
   const declined = (patient.sharing_preference || '').includes('不分享')
 
@@ -748,22 +753,22 @@ function Reminders({ patient, checkins, sms, onSmsChange, onQueueSms, caregivers
 
   return (
     <section className="panel reminder-panel">
-        <div className="panel-heading"><div><h2>短信通知家人</h2><p>照护人：{caregivers.map((person) => person.name).join('、') || '还没有登记'}　·　分享偏好：{patient.sharing_preference || '未记录'}</p></div><span className="subtle-tag">{sms.notifyFamily ? '已开启' : '已关闭'}</span></div>
+        <div className="panel-heading"><div><h2>预览给家人的短信</h2><p>照护人：{caregivers.map((person) => person.name).join('、') || '还没有登记'}　·　分享偏好：{patient.sharing_preference || '未记录'}</p></div><span className="subtle-tag">{sms.notifyFamily ? '已开启' : '已关闭'}</span></div>
         <p className="reminder-copy">提醒老人本人（吃药、量血压、复诊前记问题）由小安负责，默认开启。通知家人必须老人本人同意，短信只发提醒，不发血压、药名等健康数据。演示版只显示预览，不会真的发送。</p>
         {sms.notifyFamily ? (
-          <button className="button button-outline" onClick={() => onSmsChange({ ...sms, notifyFamily: false })}>关闭短信通知</button>
+          <button className="button button-outline" onClick={() => onSmsChange({ ...sms, notifyFamily: false })}>关闭短信预览</button>
         ) : (
           <div className="consent-box">
             {declined && <p className="form-error">{name}选择了"不分享"。除非本人改变主意并明确同意，否则不要开启。</p>}
             <label><input type="checkbox" checked={consent} onChange={(event) => setConsent(event.target.checked)} /> 我已经当面问过{name}，本人同意在下面的情况给家人发短信</label>
-            <button className="button button-primary" onClick={turnOn} disabled={!consent}>开启短信通知</button>
+            <button className="button button-primary" onClick={turnOn} disabled={!consent}>开启短信预览</button>
           </div>
         )}
-        <div className="detail-pair"><span>当天晚上 8 点还没有任何记录</span><strong>"{name}今天还没有记录，可以打个电话问候一下。"</strong></div>
+        <div className="detail-pair"><span>到约定时间 {reminderSettings?.safetyTime || '09:00'} 还未报平安</span><strong>"{name}今天还没有报平安，可以打个电话问候一下。"</strong></div>
         <div className="detail-pair"><span>老人拍照上传了新处方</span><strong>"{name}上传了一张新处方，请帮忙确认用药清单。"</strong></div>
         {trial && sms.notifyFamily && (
-          <button className="button button-soft" onClick={() => onQueueSms(recordedToday ? `${name}今天已经记录了，不需要发提醒。` : `${name}今天还没有记录，可以打个电话问候一下。`, recordedToday)}>
-            演示：模拟今晚 8 点检查
+          <button className="button button-soft" onClick={() => onQueueSms(recordedToday ? `${name}今天已报平安，不需要发提醒。` : `${name}今天还没有报平安，可以打个电话问候一下。`, recordedToday)}>
+            模拟到点检查
           </button>
         )}
     </section>

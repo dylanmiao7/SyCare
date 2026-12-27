@@ -31,6 +31,7 @@ export function todayHeading() {
 
 export function greetingWord() {
   const hour = new Date().getHours()
+  if (hour < 5) return '晚上好'
   if (hour < 11) return '早上好'
   if (hour < 14) return '中午好'
   if (hour < 18) return '下午好'

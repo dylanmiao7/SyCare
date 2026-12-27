@@ -2,7 +2,7 @@
 .entry { width:min(100%,448px); background:white; border-radius:32px; box-shadow:0 22px 65px #1f4b921c; overflow:hidden; overflow-wrap:anywhere }
 .entry header { position:relative; padding:26px 26px 30px; background:linear-gradient(90deg,#e4f4fff5,transparent),url('./assets/meadow.webp') center 70%/cover }
 .entry header strong { font-size:20px; color:#2359d3; letter-spacing:-.7px }
-.entry header h1 { font-size:clamp(23px,6.3vw,28px); margin:16px 0 4px }
+.entry header h1 { font-size:clamp(23px,6.3vw,28px); margin:8px 0 4px }
 .entry header p { max-width:68%; font-size:16px; color:#354f74 }
 .entry header img { position:absolute; right:2%; bottom:0; width:37%; height:92%; object-fit:contain; object-position:center bottom }
 .entry fieldset,.entry form,.entry label,.entry .qr { display:flex; flex-direction:column; gap:16px; min-width:0; padding:0; border:0; margin:0 }
@@ -10,7 +10,7 @@
 .entry label { gap:7px; font-weight:600; font-size:16px; flex:1 }
 .entry :is(input,textarea,select) { width:100%; min-width:0; padding:13px 14px; background:#f7faff; border:1px solid #d9e3f3; border-radius:14px; font-size:17px; font-weight:400 }
 .entry input::placeholder,.entry textarea::placeholder { color:#6b7990 }
-.entry button,.entry footer,.entry .choices,.entry .pair,.entry .otp,.entry .member { display:flex; align-items:center; justify-content:center; gap:9px }
+.entry button,.entry .choices,.entry .pair,.entry .otp,.entry .member { display:flex; align-items:center; justify-content:center; gap:9px }
 .entry button { min-height:42px; color:#2359c6; font-weight:600; font-size:16px; border-radius:15px }
 .entry .primary,.entry .bind { font-size:18px; min-height:54px; width:100% }
 .entry .primary { background:var(--blue); color:white; box-shadow:0 6px 14px #245acf25 }
@@ -23,10 +23,8 @@
 .entry .portrait { width:52px; height:52px }
 .entry .qr { align-items:center; gap:6px; background:#f7faff; padding:14px; border-radius:18px }
 .entry .qr b { font-size:23px; letter-spacing:2px }
-.entry small,.entry footer,.entry fieldset p { display:block; font-size:15px; color:#526582; font-weight:400; line-height:1.6 }
+.entry small,.entry fieldset p { display:block; font-size:15px; color:#526582; font-weight:400; line-height:1.6 }
 .entry fieldset p[role=alert] { color:#ac2e27 }
-.entry footer { display:flex; background:#f7faff; padding:15px 8px; font-size:13px; gap:5px; flex-wrap:wrap }
-.entry footer a { color:#2359c6; margin-left:6px }
 .sync-failure { position:fixed; z-index:999; top:10%; background:#fff0e6; padding:16px; left:50%; transform:translateX(-50%); border-radius:12px }
 @media(max-width:490px){
  .account { padding:0; background:white; align-items:start }
@@ -38,3 +36,13 @@
 .entry .new-account-check { flex-direction:row; align-items:center; line-height:1.5 }
 .entry .new-account-check input { width:21px; height:21px; flex:none; accent-color:var(--accent) }
 .entry .choices { flex-wrap:wrap }
+.entry header {padding-block:calc(30px + var(--safe-top)) 26px}
+.entry header img {right:5%;height:94%}
+.entry .primary {margin-top:6px;border-radius:28px}
+.entry form {gap:18px}
+.entry :is(input,textarea,select):focus {outline:2px solid #2454ec;background:white}
+@media(max-width:490px){
+ .entry header {padding-block:calc(54px + var(--safe-top)) 36px;border-radius:0 0 32px 32px}
+ .entry fieldset {padding:32px 24px}
+ .entry label,.entry .choices button {font-size:18px}
+}

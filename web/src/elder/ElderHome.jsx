@@ -2,6 +2,8 @@ import { useState } from 'react'
 import { Activity, Check, ChevronRight, Keyboard, Mic, Plus } from 'lucide-react'
 import AssistantAvatar from './AssistantAvatar'
 import Sheet from './Sheet'
+import DailyCheck from './DailyCheck'
+import './check.css'
 import RecordSheet from './RecordSheet'
 import { greetingWord, hasBloodPressure, localDate, todayHeading } from '../lib/format'
 import { SYMPTOMS, SYMPTOM_KEY, formatValue, todayReading } from '../lib/items'
@@ -9,7 +11,7 @@ import { SYMPTOMS, SYMPTOM_KEY, formatValue, todayReading } from '../lib/items'
 const sleep = { key: 'sleep', label: '睡眠', kind: 'sleep' }
 const moods = ['很好', '一般', '不太好']
 
-export default function ElderHome({ name, todayRow, slots, items, measurements, opening, saving, onToggleMed, onSave, onOpenChat, onSpeak }) {
+export default function ElderHome({ name, plan, setPlan, caregivers, setContacts, todayRow, slots, items, measurements, opening, saving, onToggleMed, onSave, onOpenChat, onSpeak }) {
   const [editing, setEditing] = useState(null)
   const [saveError, setSaveError] = useState('')
   const [picked, setPicked] = useState([])
@@ -48,12 +50,23 @@ export default function ElderHome({ name, todayRow, slots, items, measurements, 
     ['symptoms', null, '不舒服', symptoms.length ? '已记录' : '', 'health'],
   ]
 
+  const actionGrid = (
+      <div className="daily-actions">
+        {actions.map(([target, Icon, label, status, color]) =>
+          <button key={target.key || target} aria-label={status ? label + '，' + status : label} className={'daily-action ' + color} onClick={() => setEditing(target)}>
+            {Icon ? <Icon aria-hidden="true" /> : <i className={`health-art ${color}`} aria-hidden="true"/>}
+            <strong>{label}</strong>
+            {status && <span><Check size={18}/>{status}</span>}
+          </button>)}
+      </div>
+  )
+
   return (
-    <main className="daily">
+    <main className="daily safety-home">
       <section className="morning">
         <div>
           <h1>{greetingWord()}，{name}！</h1>
-          <p>{opening.urgent ? '请先看看下面的提醒。' : opening.topic === 'medicine' ? '今天过得怎么样？' : opening.bubble}</p>
+          <time dateTime={today}>{todayHeading()}</time>
           <button className="speak-now" onClick={onSpeak}>
             {canTalk ? <Mic/> : <Keyboard/>}{canTalk ? '和小安说话' : '给小安打字'}
           </button>
@@ -61,6 +74,7 @@ export default function ElderHome({ name, todayRow, slots, items, measurements, 
         <AssistantAvatar size={220}/>
       </section>
       {opening.urgent && <button className="urgent-note" onClick={onOpenChat}>{opening.text}</button>}
+      <DailyCheck readings={measurements} save={onSave} plan={plan} setPlan={setPlan} caregivers={caregivers} setContacts={setContacts}/>
       {next && <section className={`medicine ${taken === slots.length ? 'taken' : ''}`} aria-label="用药打卡">
         <i className="dose-art" aria-hidden="true" />
         <div className="med-details">
@@ -72,16 +86,16 @@ export default function ElderHome({ name, todayRow, slots, items, measurements, 
           {current.taken ? <><Check size={20}/>已吃</> : '吃过了'}
         </button> : <button className="check-medicine" onClick={() => setEditing('meds')}>看全部</button>}
       </section>}
-      <div className="daily-title"><h2>今日记录</h2><time dateTime={today}>{todayHeading()}</time></div>
-      <div className="daily-actions">
-        {actions.map(([target, Icon, label, status, color]) =>
-          <button key={target.key || target} aria-label={status ? label + '，' + status : label} className={'daily-action ' + color} onClick={() => setEditing(target)}>
-            {Icon ? <Icon aria-hidden="true" /> : <i className={`health-art ${color}`} aria-hidden="true"/>}
-            {!status && <b className="quick-add" aria-hidden="true"><Plus size={19} /></b>}
-            <strong>{label}</strong>
-            {status && <span><Check size={18}/>{status}</span>}
-          </button>)}
-      </div>
+      <div className="daily-title"><h2>健康记录</h2></div>
+      <button className="open-journal" onClick={() => setEditing('journal')}>
+        <Activity/>记录健康<ChevronRight/>
+      </button>
+      {actionGrid}
+      {editing === 'journal' && <Sheet label="健康记录" onClose={close}>
+        <h2>健康记录</h2>
+        {actionGrid}
+        <button className="elder-secondary" onClick={close}>返回</button>
+      </Sheet>}
       {others.length > 0 && <button className="more-items" onClick={() => setEditing(others.length === 1 ? others[0] : 'more')}>
         <Plus />{others.length === 1 ? '记' + others[0].label : '更多记录项目'}<ChevronRight/>
       </button>}

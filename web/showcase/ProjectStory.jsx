@@ -54,10 +54,10 @@ export default function ProjectStory({ t }) {
     [MessagesSquare, t('带着问题去复诊', 'Preparing for a visit'), t('家人可以按日期查看记录，整理复诊时想问的问题。家庭版可接入语言模型辅助问答。公开演示用模拟资料和规则回复，不调用在线大模型，也不提供诊断。', 'Families can review entries by date and prepare questions for a visit. The family app can use a language model for Q&A. This public demo uses sample records and rule-based replies. It offers no diagnosis.')],
   ]
   const tasks = [
+    [t('报一次平安', 'Check in for today'), t('假设您刚吃完早饭，想记下今天平安。您会怎么做？谁会收到消息？', 'You’ve finished breakfast and want to check in for today. What would you do? Who do you think gets a message?')],
     [t('记录昨晚的睡眠', 'Log a night of sleep'), t('假设昨晚睡了七个半小时，请把它记下来。', 'Imagine you slept for seven and a half hours. Can you record that?')],
     [t('找回刚存的记录', 'Find the saved entry'), t('请找出刚才那条记录。您怎么知道它已经存好了？', 'Can you find what you just recorded? How can you tell it was saved?')],
     [t('和小安打招呼', 'Start a conversation'), t('请跟小安说声“你好”。它是怎么回您的？', 'Say hello to Xiao’an. What did you hear or see in reply?')],
-    [t('撤销一次打卡', 'Undo a check-in'), t('请把示例药标成已吃。现在假设刚才点错了，您会怎么撤销？', 'Mark the sample medication as taken. Now imagine that was a mistake. How would you undo it?')],
   ]
   return <div className="story">
     <section id="design" className="wrap chapter split">
@@ -65,7 +65,7 @@ export default function ProjectStory({ t }) {
         <div className="byline"><i/>{t('设计出发点','THE DESIGN QUESTION')}</div>
         <h2>{t(<>说一句话，<br/>能记好一件事吗？</>, 'Could a sentence replace a form?')}</h2>
         <p>{t('“昨晚睡得怎么样？”长辈可以自然地回答，填表时却得先找到睡眠一栏，再把“七个半小时”换成数字。SyCare 让人先用熟悉的话表达，再核对小安听到了什么。', '“How did you sleep?” is an easy question to answer out loud. On a form, the same answer might require finding the right field, choosing a unit and turning “seven and a half” into a decimal. SyCare lets the speaker start with their own words.')}</p>
-        <p>{t('家人关心的可能是另一个问题，比如“这周哪几天没睡好？”所以长辈端一次只记一件事，照护端把不同日期的记录放在一起，保留原话，方便家人核对。', 'A family member might ask, “Which nights were difficult this week?” The daily screen focuses on one entry at a time. The caregiver view puts dates side by side and keeps the original words for context.')}</p>
+        <p>{t('有时候，长辈只想说一声“我挺好的”。所以每天报平安只需要点一下，填健康记录是自愿的。首页把保存时间和联系家人分开显示，让长辈知道这条记录有没有发出去。', 'Some mornings, “I’m okay” is all someone wants to say. That takes a single tap. The journal is optional. A timestamp shows that the check-in was saved, and a separate call button lets the person decide when to reach out.')}</p>
         <div className="caption">{t('切换三种示例，看看小安提取了什么。示例不会写进手机演示。', 'Choose an example to see what SyCare picks up. The app reads the original Mandarin. The English translations are here to help you follow along.')}</div>
       </div>
       <Example t={t}/>

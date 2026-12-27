@@ -1,0 +1,72 @@
+.daily.safety-home {gap:clamp(10px,1.55dvh,15px);padding-bottom:12px}
+.safety-home .morning {padding:14px 18px;min-height:clamp(108px,15.7dvh,155px)}
+.safety-home .morning>div {width:70%;display:flex;flex-direction:column;align-items:start}
+.safety-home .morning h1 {font-size:clamp(22px,6.15vw,30px);overflow-wrap:anywhere}
+.safety-home .morning time {order:-1;color:#415877;font-size:16px;margin-bottom:4px}
+.safety-home .morning .speak-now {font-size:16px;min-height:44px;padding-inline:13px;margin:9px 0 0;box-shadow:none;background:#fff;color:#2054b7}
+.safety-home .morning .assistant-avatar {right:2%;width:34%}
+.peace {padding:5px 16px 2px;background:white;border-radius:26px;box-shadow:var(--shadow);flex:none}
+.peace-time,.peace-time button,.peace .safe-tap,.peace .reach,.reach-links,.reach-links a {display:flex;align-items:center;justify-content:center;gap:9px}
+.peace-time {justify-content:space-between;gap:4px;margin-bottom:6px}
+.peace-time strong {font-size:clamp(18px,5.1vw,22px)}
+.peace-time button {color:#2359c6;font-size:18px;gap:5px;font-variant-numeric:tabular-nums}
+.peace .safe-tap {width:100%;min-height:clamp(80px,11.2dvh,112px);border-radius:60px;background:linear-gradient(120deg,#098259,#007650);box-shadow:0 6px 12px #16876424;color:white;font-size:clamp(32px,8.75vw,40px);letter-spacing:.04em;gap:14px;font-weight:700}
+.peace .safe-tap span {background:white;border-radius:50%;display:grid;place-items:center;width:1.22em;height:1.22em;color:#087951}
+.peace .safe-tap svg {width:.85em;height:.85em}
+.peace button.safe-tap.confirmed {color:#096446;background:#e0f8eb;box-shadow:none;opacity:1;font-size:clamp(23px,6.4vw,32px);letter-spacing:0}
+.safe-feedback {color:#52647a;font-size:16px;text-align:center;margin:11px auto 9px}
+.peace .reach {width:100%;color:#2357c1;font-size:19px;border-top:1px solid #e4ebf3;min-height:53px}
+.reach-links {gap:12px;margin-block:16px}
+.reach-links a {text-decoration:none;flex:1;color:#1549a8;background:#e5efff;border-radius:18px;min-height:60px;font-weight:650}
+.peace-form label {display:block;margin:12px 0;font-weight:600}
+.peace-form input {width:100%;display:block;min-width:0;min-height:53px;margin-top:6px;background:#f5f9ff;border:1px solid #ccdaec;border-radius:14px;padding:9px 12px;color:var(--ink);font-size:19px}
+.safety-home .daily-title {margin:0 0 -4px;padding:0 4px}
+.safety-home .daily-title h2 {font-size:21px}
+.safety-home .daily-actions {gap:10px;flex:1 0 auto}
+.safety-home .daily-actions .daily-action {display:grid;grid-template-columns:auto auto;align-content:center;justify-content:center;gap:2px 8px;min-height:68px;font-size:clamp(18px,5.05vw,22px);padding:6px;border-radius:19px;background:#fff}
+.safety-home .daily-actions .daily-action :is(.health-art,svg:first-child) {--size:clamp(35px,10vw,46px);grid-row:1/span 2;width:var(--size);height:var(--size)}
+.safety-home .daily-action strong:only-child,.safety-home .daily-action strong:last-child {grid-row:1/span 2}
+.safety-home .daily-action span {font-size:16px;justify-content:center;gap:1px}
+.safety-home .daily-action span svg {display:none}
+@media(max-width:700px){
+ .safety-home .morning .speak-now {display:none}
+ .safety-home .morning {padding-block:12px}
+}
+@media(max-height:780px) and (max-width:700px){
+ .daily.safety-home {gap:9px;padding-block:4px 8px}
+ .safety-home .morning {min-height:94px}
+ .safety-home .daily-actions .daily-action {min-height:60px}
+ .safety-home .medicine {padding:9px 12px}
+ .peace .reach {min-height:48px}
+ .safe-feedback {margin:8px auto}
+ .peace-time {margin:0 0 3px}
+}
+@media(max-width:355px){
+ .peace {padding-inline:11px}
+ .peace-time button {gap:3px;font-size:16px}
+ .safety-home .daily-actions .daily-action {column-gap:4px}
+}
+@media(min-width:701px){
+ .daily.safety-home {max-width:780px}
+ .peace {padding:10px 24px}
+ .safety-home .daily-actions {grid-template-columns:repeat(2,1fr);grid-template-rows:auto;flex:auto}
+ .safety-home .daily-actions .daily-action {min-height:85px}
+}
+
+.safety-home .open-journal {display:none}
+@media(max-height:725px) and (max-width:700px){
+ .daily.safety-home {gap:7px}
+ .safety-home .daily-title {display:none}
+ .safety-home .morning {min-height:82px;padding-block:9px}
+ .safety-home .daily-actions {gap:8px}
+ .safety-home .daily-actions .daily-action {min-height:54px;padding:4px}
+ .peace .safe-tap {min-height:74px}
+ .peace .safe-feedback {margin:6px auto}
+}
+@media(max-height:655px) and (max-width:700px){
+ .safety-home:has(.medicine)>.daily-actions {display:none}
+ .safety-home:has(.medicine) .open-journal {display:flex;align-items:center;justify-content:center;gap:10px;border-radius:16px;background:white;color:var(--accent);box-shadow:var(--shadow);min-height:52px}
+ .safety-home .morning {min-height:72px;padding-block:6px}
+ .peace .safe-tap {min-height:66px}
+ .safety-home .medicine {padding-block:6px}
+}
