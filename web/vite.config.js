@@ -11,7 +11,7 @@ export default defineConfig(({ mode, command }) => {
   const local = command === 'serve' ? !env.DATABASE_URL : base !== '/'
   return {
     base,
-    build: { rollupOptions: { input: ['index.html', 'trial/index.html'] } },
+    build: { rollupOptions: { input: ['index.html', 'trial/index.html', 'showcase/index.html'] } },
     define: { __LOCAL_DEMO__: JSON.stringify(local) },
     plugins: [react(), {
       name: 'sycare-data',

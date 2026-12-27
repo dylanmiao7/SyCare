@@ -1,5 +1,5 @@
 import { request } from './api'
-import { trial, storagePrefix as PREFIX } from './trial'
+import { trial, showcase, store, storagePrefix as PREFIX } from './trial'
 
 const demo = trial || __LOCAL_DEMO__
 let cache = {}
@@ -24,7 +24,7 @@ import { DEFAULT_REMINDER_SETTINGS } from './reminders'
 function read(key, fallback) {
   try {
     if (privateKey(key)) return cache[remoteKey(key)] ?? fallback
-    const raw = window.localStorage.getItem(PREFIX + key)
+    const raw = store().getItem(PREFIX + key)
     return raw == null ? fallback : JSON.parse(raw)
   } catch {
     return fallback
@@ -44,7 +44,7 @@ function write(key, value) {
         .catch(() => window.dispatchEvent(new Event('sync-error')))
       return true
     }
-    window.localStorage.setItem(PREFIX + key, JSON.stringify(value))
+    store().setItem(PREFIX + key, JSON.stringify(value))
     return true
   } catch {
     return false
@@ -140,7 +140,7 @@ export function saveContactLog(patientId, log) {
 
 // 小安的回答默认读出来
 export function getAutoSpeak() {
-  return read('autospeak', true)
+  return read('autospeak', !showcase)
 }
 
 export function saveAutoSpeak(value) {

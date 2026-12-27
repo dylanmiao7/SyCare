@@ -1,4 +1,5 @@
 import { useEffect, useImperativeHandle, useRef, useState } from 'react'
+import { showcase } from '../lib/trial'
 import AssistantAvatar from './AssistantAvatar'
 import { ASSISTANT_NAME, SAFETY_TEXT, describeFields, interpret, safetyAfterSave } from '../lib/assistant'
 import { hasBloodPressure, localDate, monthDay } from '../lib/format'
@@ -462,6 +463,7 @@ export default function ElderChat({ ref, autoSpeak, speech, hidden, patient, con
         {busy && <div className="chat-row ai"><AssistantAvatar size={40} /><div className="chat-bubble"><p>正在保存…</p></div></div>}
         {thinking && <div className="chat-row ai"><AssistantAvatar size={40} /><div className="chat-bubble"><p>小安正在想…</p></div></div>}
         {!hasChat && !more && !listening && !opening.urgent && !input && <section className="suggestions">
+          {showcase && <button className="elder-primary" style={{marginTop:16}} onClick={() => handleSend('我昨晚睡了七个半小时')}>试一试“我昨晚睡了七个半小时”</button>}
           <h2>您还可以</h2>{shortcuts}
         </section>}
         <div ref={listEnd} />

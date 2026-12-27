@@ -574,7 +574,7 @@ export default function Account() {
         {!signed && (
           <footer>
             <ShieldCheck size={17} />
-            家庭档案仅限已授权成员访问<a href="./trial/">体验内测版</a>
+            家庭档案仅限已授权成员访问<a href="./showcase/">查看作品演示</a><a href="./trial/">体验内测版</a>
           </footer>
         )}
       </section>

@@ -1,4 +1,4 @@
-import { trial, storagePrefix } from './trial'
+import { trial, store, storagePrefix } from './trial'
 import { PHOTO_SOURCE, VERIFIED } from './recordLabels'
 
 export async function request(action, patientId, details = {}) {
@@ -23,7 +23,7 @@ function localRequest(seed, action, id, { row, recordId }) {
   if (action === 'ask') return {}
   const key = storagePrefix + 'demo:' + id
   const recent = list => list.filter(item => item.patient_id === id).sort((a, b) => b.record_date.localeCompare(a.record_date))
-  const data = JSON.parse(localStorage.getItem(key)) || {
+  const data = JSON.parse(store().getItem(key)) || {
     checkins: recent(seed.daily_checkins), records: recent(seed.medical_records), measurements: [],
   }
   if (action === 'data') return data
@@ -40,6 +40,6 @@ function localRequest(seed, action, id, { row, recordId }) {
     const record = data.records.find(item => item.record_id === recordId)
     Object.assign(record, { source_label: PHOTO_SOURCE + '·' + VERIFIED, text_status: 'confirmed_demo' })
   }
-  localStorage.setItem(key, JSON.stringify(data))
+  store().setItem(key, JSON.stringify(data))
   return {}
 }
