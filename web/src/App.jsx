@@ -71,8 +71,8 @@ function App({ selected, onManage, onLogout }) {
   }, [mode, elderPage])
   // 这位老人的记录读完后才开始对话，小安的开场白才准确
   const [loadedPatientId, setLoadedPatientId] = useState('')
-  const [patients, setPatients] = useState([])
-  const [patientId, setPatientId] = useState('')
+  const [patient, setPatient] = useState(null)
+  const patientId = patient?.patient_id || ''
   const [checkins, setCheckins] = useState([])
   const [records, setRecords] = useState([])
   const [measurements, setMeasurements] = useState([])
@@ -98,7 +98,6 @@ function App({ selected, onManage, onLogout }) {
   const [notifyStatus, setNotifyStatus] = useState(notificationStatus)
 
   const today = localDate()
-  const patient = useMemo(() => patients.find((item) => item.patient_id === patientId) || null, [patients, patientId])
   const todayRow = useMemo(() => checkins.find((row) => row.record_date === today) || null, [checkins, today])
   const items = useMemo(() => resolveItems(itemConfig), [itemConfig])
   const slots = useMemo(() => medSlots(meds).map((slot) => ({ ...slot, taken: Boolean(medLog[slot.id]) })), [meds, medLog])
@@ -108,9 +107,7 @@ function App({ selected, onManage, onLogout }) {
   const activePatient = useRef('')
   const loadPatients = useCallback(async () => {
     try {
-      const data = selected ? [selected] : await request('patients')
-      setPatients(data)
-      setPatientId(data[0]?.patient_id || '')
+      setPatient(trial ? (await request('patients'))[0] : selected)
     } catch {
       setError('暂时打不开长辈档案，请检查网络后重试。')
     } finally {
@@ -210,15 +207,6 @@ function App({ selected, onManage, onLogout }) {
   )
 
   const clearAlerts = () => { setError(''); setNotice('') }
-
-  function changePatient(id) {
-    setLoadedPatientId('')
-    setPatientId(id)
-    setReminder(null)
-    setReminderBanner(null)
-    setElderPage('today')
-    clearAlerts()
-  }
 
   function toggleMed(slotId, taken) {
     setMedLog({ ...setMedTaken(patient.patient_id, today, slotId, taken) })
@@ -359,9 +347,6 @@ function App({ selected, onManage, onLogout }) {
     return (
       <FamilyMode onManage={onManage}
         patient={patient}
-        patients={patients}
-        patientId={patientId}
-        onPatientChange={changePatient}
         checkins={checkins}
         records={records}
         saving={saving}
@@ -406,11 +391,11 @@ function App({ selected, onManage, onLogout }) {
       <header className="phone-header">
         <div className="app-brand"><img src={brandIcon} alt="" />SyCare</div>
         {elderPage === 'chat' ? <h1>问小安</h1> :
-        <button className="my-profile" onClick={() => { setShowInstall(false); setProfile(true) }} aria-label="我的资料和切换长辈">
+        <button className="my-profile" onClick={() => { setShowInstall(false); setProfile(true) }} aria-label="我的资料">
           <Portrait patient={patient} />
           {displayPatientName(patient.display_name)}<ChevronDown size={20}/>
         </button>}
-        <small>{showcase ? '演示' : trial ? '内测' : selected ? (selected.role==='elder'?'长辈':'家庭') : '模拟数据'}</small>
+        {trial && <small>演示</small>}
         <VoiceSettings auto={autoSpeak} settings={speech}
           onAuto={value => { saveAutoSpeak(value); setAutoSpeak(value) }}
           onChange={value => { saveVoiceSettings(value); setSpeech(value) }} />
@@ -424,15 +409,10 @@ function App({ selected, onManage, onLogout }) {
       </Sheet>}
       {profile && !showInstall && <Sheet label="我的资料" onClose={() => setProfile(false)}>
         <h2>我的资料</h2>
-        {trial && <button className="elder-secondary" onClick={resetTrial}>{showcase ? '重置演示' : '重置内测'}</button>}
-         {selected ? <button className="elder-secondary" onClick={selected.role==='elder'?onLogout:onManage}>{selected.role==='elder'?'退出长辈设备':'我的家庭 · 切换长辈'}</button> : <label>切换模拟档案
-          <select aria-label="切换长辈" value={patientId} onChange={event => {
-            setProfile(false)
-            if (event.target.value !== patientId) changePatient(event.target.value)
-          }}>
-            {patients.map(item => <option key={item.patient_id} value={item.patient_id}>{displayPatientName(item.display_name)} · {item.patient_id}</option>)}
-          </select>
-        </label>}
+        {trial && <button className="elder-secondary" onClick={resetTrial}>重置演示</button>}
+        {selected && <button className="elder-secondary" onClick={selected.role==='elder' ? onLogout : onManage}>
+          {selected.role==='elder' ? '退出长辈设备' : '我的家庭'}
+        </button>}
         <dl>
           <div><dt>年龄</dt><dd>{patient.age_years ? patient.age_years + ' 岁' : '未记录'}</dd></div>
           <div><dt>居住情况</dt><dd>{patient.living_arrangement || '未记录'}</dd></div>

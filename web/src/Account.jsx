@@ -13,8 +13,8 @@ const incoming = link.get('bind') || link.get('join') || ''
 const activation = link.get('activate') || ''
 if (incoming || activation) history.replaceState(null, '', location.pathname)
 const titles = {
-  login: '欢迎回来',
-  activate: '首次激活账号',
+  login: '账号登录',
+  activate: '激活码注册',
   sms: '手机号登录',
   signup: '手机号注册',
   linkPhone: '绑定手机号',
@@ -291,7 +291,7 @@ export default function Account() {
                   <>
                     {page === 'activate' && (
                       <>
-                        <small>每张激活卡只能使用一次。请设置自己的账号名和密码，激活后用账号登录。</small>
+                        <small>仅限受邀用户。每个激活码只能使用一次，注册后用账号和密码登录。</small>
                         <label>
                           专属激活码
                           <input
@@ -366,7 +366,7 @@ export default function Account() {
                   <div className="choices">
                     {page !== 'login' && <button onClick={() => go('login')}>账号登录</button>}
                     {!user.sms && page !== 'activate' && (
-                      <button onClick={() => go('activate')}>有激活卡？首次激活</button>
+                      <button onClick={() => go('activate')}>首次使用？用激活码注册</button>
                     )}
                     {user.sms && page !== 'signup' && (
                       <button onClick={() => go('signup')}>新用户注册</button>
@@ -574,7 +574,7 @@ export default function Account() {
         {!signed && (
           <footer>
             <ShieldCheck size={17} />
-            家庭档案仅限已授权成员访问<a href="https://sycare-web.pages.dev/" target="_blank" rel="noopener">访问 SyCare 网站</a><a href="./trial/">体验内测版</a>
+            家庭档案仅限已授权成员访问<a href="https://sycare-web.pages.dev/" target="_blank" rel="noopener">访问 SyCare 网站</a>
           </footer>
         )}
       </section>

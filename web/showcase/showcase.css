@@ -50,13 +50,52 @@ iframe {transform-origin:top left;width:100%;height:100%;display:block;border-ra
 .under {position:relative;width:var(--w);padding-top:14px;justify-content:space-between;color:#475571;font-size:14px}
 .under i {width:8px;height:8px;border-radius:50%;background:#14936a}
 .under button {min-height:36px}
-.design {padding:90px 0}
-.design h2 {font-size:clamp(27px,3vw,42px);letter-spacing:-.04em}
-.notes {display:grid;grid-template-columns:repeat(3,1fr);gap:6%;margin:42px 0}
-.notes span {font-weight:700;font-size:14px;color:var(--blue)}
-.notes h3 {font-size:22px;margin:8px 0}
-.notes p {color:var(--secondary);line-height:1.8}
-.fine {font-size:14px;color:#4e5a73;padding:16px 22px;border-radius:14px;background:#f3f6fc}
+/* Language and project notes */
+.language {display:flex;align-items:center;gap:2px;color:#a0aabd}
+.language button {min-width:38px;justify-content:center;color:var(--secondary);font-size:14px;letter-spacing:.025em}
+.language button[aria-pressed=true],.language button:hover {color:var(--blue);font-weight:750}
+.chapter {padding:clamp(66px,7vw,105px) 2.4%}
+.story h2 {font-size:clamp(34px,3.6vw,52px);letter-spacing:-.047em;line-height:1.12;margin:20px 0 24px;text-wrap:balance}
+.story:lang(zh-CN) h2 {line-height:1.28}
+.story h3 {font-size:clamp(20px,1.7vw,25px);line-height:1.25;letter-spacing:-.026em}
+.story p,.caption {font-size:clamp(16px,1.16vw,18px);line-height:1.72;color:#43516a}
+.story p+p {margin-top:16px}
+.story .byline {font-size:13px;letter-spacing:1.65px}
+.split {display:grid;grid-template-columns:44fr 48fr;gap:8%;align-items:center}
+.caption {font-size:15px;padding-left:16px;border-left:3px solid #96bdff;margin-top:24px;line-height:1.55}
+.example {border-radius:32px;padding:clamp(22px,3vw,44px);background:linear-gradient(140deg,#edf6ff,#dce7ff 65%,#eae7ff);border:1px solid #dae6fa}
+.subjects {display:flex;border-radius:20px;background:#ffffff80;padding:4px}
+.subjects button {flex:auto;justify-content:center;border-radius:16px;padding:9px 5px;min-height:44px;font-size:clamp(14px,1.1vw,16px);font-weight:600;color:#40506d}
+.subjects button[aria-pressed=true] {background:#fff;color:var(--blue);box-shadow:0 3px 10px #25488516}
+.subjects button:hover {color:var(--blue)}
+.example blockquote {font-size:clamp(22px,1.85vw,28px);line-height:1.38;font-weight:600;letter-spacing:-.026em;min-height:4.14em;margin:32px 0 22px;display:flex;align-items:center;text-wrap:pretty}
+.draft {background:white;border-radius:23px;padding:22px 18px;display:flex;align-items:center;gap:5%;box-shadow:0 12px 30px #23469612}
+.journal-icon {width:23%;flex:none;aspect-ratio:1;background:url('../src/assets/wellbeing.webp') right top/200% 200% no-repeat}
+.journal-1 {background-position:left top}
+.journal-2 {background-position:left bottom}
+.draft small {display:block;color:var(--secondary);font-size:14px}
+.draft strong {display:block;font-size:clamp(28px,2.9vw,42px);line-height:1.15;letter-spacing:-.04em;margin-top:3px}
+.draft span {font-size:16px;letter-spacing:0;font-weight:600;color:var(--secondary)}
+.draft .feeling {font-size:clamp(21px,2vw,27px)}
+.draft .feeling span {display:block;font-size:15px;margin-top:4px}
+.example p {font-size:15px;margin-top:22px;min-height:5em}
+.approach {background:#122242;color:white}
+.approach .byline,.principles svg {color:#91c2ff}
+.principles {display:grid;grid-template-columns:repeat(3,1fr);gap:6%;margin-top:50px}
+.principles h3 {margin:16px 0 12px}
+.principles p {color:#d5e0f4;font-size:16px}
+.study {align-items:start}
+.prompts h3 {display:flex;align-items:center;gap:12px}
+.prompts svg,.prompts li>span {color:var(--blue)}
+.prompts ol {list-style:none;margin:24px 0 0;padding:0}
+.prompts li {padding:18px 0;display:flex;gap:22px;border-top:1px solid var(--line)}
+.prompts li:last-child {padding-bottom:0}
+.prompts li>span {font-size:15px;font-weight:700;letter-spacing:.08em}
+.prompts li b {font-size:17px}
+.prompts li p {font-size:15px;margin-top:4px;line-height:1.5}
+.endnote {display:flex;gap:16px;justify-content:space-between;align-items:center;background:#f3f6fc;padding:18px 2.4%;margin-bottom:26px;border-radius:14px}
+.endnote p,.endnote a {font-size:14px}
+.endnote a {font-weight:600;color:var(--blue);flex:none}
 footer {padding:28px 0 36px;border-top:1px solid var(--line);font-weight:600;font-size:15px;gap:24px}
 footer a:first-child {margin-right:auto;color:var(--blue)}
 dialog {width:min(94%,450px);border:0;border-radius:26px;color:inherit;padding:0}
@@ -102,8 +141,17 @@ dialog::backdrop {background:#10234d77;backdrop-filter:blur(5px)}
   .display {--w:min(89vw,360px);margin:30px 0 0}
   .device {height:clamp(604px,calc(var(--w)*2),730px);padding:6px;border-radius:32px}
   iframe {border-radius:26px}
-  .notes {grid-template-columns:1fr;gap:28px;margin:26px 0}
-  .design {padding:50px 0}
+  .chapter {padding:56px 0}
+  .split,.principles {grid-template-columns:1fr;gap:32px}
+  .story h2 {margin:16px 0 20px}
+  .story .byline {font-size:12px}
+  .principles {margin-top:36px}
+  .principles h3 {margin:8px 0}
+  .example {border-radius:24px;padding:20px}
+  .example blockquote {margin:20px 0}
+  .example p {min-height:auto}
+  .endnote {padding:16px;align-items:start;flex-direction:column}
+  .language button {min-width:34px}
   footer {flex-wrap:wrap;font-size:14px;gap:14px}
 }
 @media(max-width:490px){
@@ -116,6 +164,12 @@ dialog::backdrop {background:#10234d77;backdrop-filter:blur(5px)}
 }
 @media(max-width:375px){
   nav .primary svg,.logo img {display:none}
+  nav {gap:8px}
+  .language button {min-width:29px}
+  .subjects button {font-size:13px}
+  .example {padding:14px}
+  .draft {padding:16px 12px}
+  .draft span {font-size:14px}
   .display {--w:94vw}
 }
 @media(prefers-reduced-motion:reduce){html {scroll-behavior:auto}}

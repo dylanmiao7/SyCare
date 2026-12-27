@@ -1,13 +1,13 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { QRCodeSVG } from 'qrcode.react'
-import { ArrowDown, ArrowUpRight, ChevronRight, Globe2, HeartPulse, MessageCircleMore, RotateCcw, Smartphone, Users, X } from 'lucide-react'
+import { ArrowDown, ArrowUpRight, ChevronRight, HeartPulse, MessageCircleMore, RotateCcw, Smartphone, Users, X } from 'lucide-react'
+import ProjectStory from './ProjectStory'
 import './showcase.css'
 
 const standaloneSite = import.meta.env.MODE === 'website'
 const localBase = new URL(import.meta.env.BASE_URL, location.origin)
-const appBase = standaloneSite ? new URL('https://sycare.pages.dev/') : localBase
-const trialUrl = new URL('trial/', appBase).href
+const appBase = new URL('https://sycare.pages.dev/')
 const previewUrl = new URL('trial/?showcase=1', localBase).href
 const project = new URL(standaloneSite ? './' : 'showcase/', localBase)
 const views = ['today','chat','family']
@@ -24,12 +24,12 @@ function Install({ t, close }) {
     <div className="sheet">
       <button className="close" aria-label={t('关闭','Close')} onClick={close}><X/></button>
       <h2 id="install-heading">{t('安装 SyCare 网页 App','Install the SyCare web app')}</h2>
-      <QRCodeSVG value={trialUrl} size={148} marginSize={3} level="M" fgColor="#14254b" title={t('扫码打开免登录体验版','Scan to open the demo')}/>
-      <a className="primary" href={trialUrl} target="_blank" rel="noopener">{t('打开免登录体验版','Open demo app')}<ArrowUpRight size={18}/></a>
-      <p>{t('电脑上扫码，或在手机上点上方按钮。','Scan the code or open the demo on your phone.')}</p>
+      <QRCodeSVG value={appBase.href} size={148} marginSize={3} level="M" fgColor="#14254b" title={t('扫码打开 SyCare 登录页','Scan to open SyCare sign-in')}/>
+      <a className="primary" href={appBase.href} target="_blank" rel="noopener">{t('打开 SyCare','Open SyCare')}<ArrowUpRight size={18}/></a>
+      <p>{t('电脑上扫码，或在手机上点上方按钮。','Scan the code or open SyCare on your phone.')}</p>
       <p><b>iPhone</b>　{t('用 Safari 打开，点「共享」→「添加到主屏幕」。若出现「作为网页 App 打开」，请开启后点「添加」。','In Safari, choose Share → Add to Home Screen. Enable Open as Web App if shown, then tap Add.')}</p>
       <p><b>Android</b>　{t('在 Chrome 菜单里选「添加到主屏幕」或「安装应用」。','In Chrome, open the menu and select Add to Home screen or Install app.')}</p>
-      <small>{t('安装的是网页版应用，图标名为「SyCare 内测」。仅用模拟资料，记录保存在这台设备上。','The app opens in Mandarin. Use sample information only. Your demo entries stay on this device.')}</small>
+      <small>{t('目前仅限受邀用户。首次使用请用激活码注册，之后用账号密码登录。长辈设备可用家人提供的邀请码绑定。','The Mandarin app is invite-only. Register once with an activation code, then sign in with your username and password. Older adults can link a device using a family invitation.')}</small>
     </div>
   </dialog>
 }
@@ -96,16 +96,15 @@ function Showcase() {
     setView('today')
     setRevision(i => i+1)
   }
-  const notes = [
-    [t('如何少填一张表？','Can we skip the form?'),t('长辈说“我昨晚睡了七个半小时”，小安把它整理成 7.5 小时。先显示结果，让本人确认或重说，确认后才写进记录。','“I slept seven and a half hours” becomes a proposed entry of 7.5 hours. The speaker can confirm or try again before anything is saved.')],
-    [t('家人怎么核对？','What can families verify?'),t('长辈端一次只问一件事。照护端把最近七条记录放在一起，保留缺测空位。家人可以按日期核对读数，把想问的问题带去复诊。','Older adults see one task at a time. The caregiver chart keeps gaps for missing readings. Families can check each date and prepare questions for a visit.')],
-    [t('AI 在哪里参与？','Where does AI fit?'),t('语音识别把说话转成文字，程序用规则提取数值。家庭版可连接大模型整理记录。公开演示只使用模拟档案和规则问答，不调用在线大模型，也不提供诊断。','Speech recognition produces a transcript. Rules extract the values. The family app can use a language model to summarize records. This demo uses synthetic data and rule-based replies, without a live language model or medical diagnosis.')],
-  ]
   return <>
     <header><div className="wrap bar">
       <a className="logo" href="#demo"><img src={import.meta.env.BASE_URL+'apple-touch-icon.png'} alt=""/>SyCare</a>
       <nav>
-        <button onClick={() => setEn(!en)}><Globe2/>{t('English','Chinese')}</button>
+        <div className="language" role="group" aria-label={t('网站语言','Website language')}>
+          <button aria-pressed={en} onClick={() => setEn(true)}>EN</button>
+          <span aria-hidden="true">/</span>
+          <button aria-pressed={!en} onClick={() => setEn(false)}>CN</button>
+        </div>
         <button className="primary" onClick={() => setInstall(true)}><Smartphone/>{t('下载 App','Download app')}</button>
       </nav>
     </div></header>
@@ -140,13 +139,7 @@ function Showcase() {
           </div>
         </div>
       </section>
-      <section id="design" className="wrap design">
-        <h2>{t('从一句话，到一条可核对的记录','From a sentence to a verifiable record')}</h2>
-        <div className="notes">{notes.map(([title,text],i)=><article key={i}>
-          <span>0{i+1}</span><h3>{title}</h3><p>{text}</p>
-        </article>)}</div>
-        <div className="fine">{t('仅供作品演示，请勿输入真实健康信息。操作记录在刷新后清除。语音识别可能使用浏览器的联网服务。','Please use fictional details. Refreshing clears the demo. Browser speech recognition may use online services.')}</div>
-      </section>
+      <ProjectStory t={t}/>
     </main>
     <footer className="wrap">
       <a href={previewUrl} target="_blank" rel="noopener">{t('全屏体验','Full demo')}<ArrowUpRight size={16}/></a>

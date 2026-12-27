@@ -166,7 +166,7 @@ function ReminderSettings({ reminderSettings: settings, onReminderSettingsChange
   const sentKeys = new Set(reminderLog.map((item) => item.key))
   const toggle = (key) => onChange({ ...settings, enabled: { ...settings.enabled, [key]: settings.enabled[key] === false } })
   const statusText = {
-    trial: '内测期间暂停主动提醒和系统通知。',
+    trial: '网页演示不发送系统通知。',
     granted: '这台手机已允许通知。',
     default: '这台手机还没允许通知，提醒只会出现在小安的对话里。',
     denied: '通知被拒绝了，需要在浏览器设置里允许这个网站发通知。',
@@ -619,7 +619,7 @@ function CaregiverAsk({ patient, checkins, records, slots, items, measurements }
         <div className="ask-answer" key={item.id}>
           <strong>问：{item.question}</strong>
           <p>{item.text}</p>
-          {item.offline && <small className="muted">{trial ? '内测使用本机规则整理记录。' : '这是按规则整理的回答。'}</small>}
+          {item.offline && <small className="muted">{trial ? '演示使用本机规则整理记录。' : '这是按规则整理的回答。'}</small>}
         </div>
       ))}
     </section>
@@ -761,7 +761,7 @@ function Reminders({ patient, checkins, sms, onSmsChange, onQueueSms, caregivers
         )}
         <div className="detail-pair"><span>当天晚上 8 点还没有任何记录</span><strong>"{name}今天还没有记录，可以打个电话问候一下。"</strong></div>
         <div className="detail-pair"><span>老人拍照上传了新处方</span><strong>"{name}上传了一张新处方，请帮忙确认用药清单。"</strong></div>
-        {sms.notifyFamily && (
+        {trial && sms.notifyFamily && (
           <button className="button button-soft" onClick={() => onQueueSms(recordedToday ? `${name}今天已经记录了，不需要发提醒。` : `${name}今天还没有记录，可以打个电话问候一下。`, recordedToday)}>
             演示：模拟今晚 8 点检查
           </button>
