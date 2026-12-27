@@ -6,12 +6,12 @@ import { readSeed } from './server/seed.js'
 
 export default defineConfig(({ mode, command }) => {
   const env = loadEnv(mode, process.cwd(), ['DATABASE_URL', 'DEEPSEEK_API_KEY', 'BASE_PATH'])
-  const base = env.BASE_PATH || (process.env.CF_PAGES === '1' ? '/' : '/SyCare/')
+  const base = mode === 'website' ? '/' : env.BASE_PATH || (process.env.CF_PAGES === '1' ? '/' : '/SyCare/')
   // GitHub Pages 只有静态文件。Cloudflare Pages 将 /api/sycare 转发到 Neon。
   const local = command === 'serve' ? !env.DATABASE_URL : base !== '/'
   return {
     base,
-    build: { rollupOptions: { input: ['index.html', 'trial/index.html', 'showcase/index.html'] } },
+    build: { rollupOptions: { input: mode === 'website' ? ['trial/index.html', 'showcase/index.html'] : ['index.html', 'trial/index.html', 'showcase/index.html'] } },
     define: { __LOCAL_DEMO__: JSON.stringify(local) },
     plugins: [react(), {
       name: 'sycare-data',

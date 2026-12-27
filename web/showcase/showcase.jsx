@@ -4,8 +4,12 @@ import { QRCodeSVG } from 'qrcode.react'
 import { ArrowDown, ArrowUpRight, Check, ChevronRight, Copy, Globe2, HeartPulse, MessageCircleMore, RotateCcw, Smartphone, Users, X } from 'lucide-react'
 import './showcase.css'
 
-const trialUrl = new URL(import.meta.env.BASE_URL + 'trial/', location.origin).href
-const project = new URL(import.meta.env.BASE_URL + 'showcase/', location.origin)
+const standaloneSite = import.meta.env.MODE === 'website'
+const localBase = new URL(import.meta.env.BASE_URL, location.origin)
+const appBase = standaloneSite ? new URL('https://sycare.pages.dev/') : localBase
+const trialUrl = new URL('trial/', appBase).href
+const previewUrl = new URL('trial/?showcase=1', localBase).href
+const project = new URL(standaloneSite ? './' : 'showcase/', localBase)
 const views = ['today','chat','family']
 const initial = new URLSearchParams(location.search)
 
@@ -19,7 +23,7 @@ function Install({ t, close }) {
   return <dialog ref={ref} aria-labelledby="install-heading" onCancel={close} onClick={e => { if (e.target === ref.current) close() }}>
     <div className="sheet">
       <button className="close" aria-label={t('关闭','Close')} onClick={close}><X/></button>
-      <h2 id="install-heading">{t('在手机上体验 SyCare','Try SyCare on your phone')}</h2>
+      <h2 id="install-heading">{t('安装 SyCare 网页 App','Install the SyCare web app')}</h2>
       <QRCodeSVG value={trialUrl} size={148} marginSize={3} level="M" fgColor="#14254b" title={t('扫码打开免登录体验版','Scan to open the demo')}/>
       <a className="primary" href={trialUrl} target="_blank" rel="noopener">{t('打开免登录体验版','Open demo app')}<ArrowUpRight size={18}/></a>
       <p>{t('电脑上扫码，或在手机上点上方按钮。','Scan the code or open the demo on your phone.')}</p>
@@ -116,7 +120,7 @@ function Showcase() {
         <button onClick={copy} aria-label={t('复制作品链接','Copy project link')} title={t('复制作品链接','Copy project link')}>
           {copied ? <Check/> : <Copy/>}<span>{copied ? t('已复制','Copied') : t('复制链接','Copy link')}</span>
         </button>
-        <button className="primary" onClick={() => setInstall(true)}><Smartphone/>{t('安装到手机','Install on phone')}</button>
+        <button className="primary" onClick={() => setInstall(true)}><Smartphone/>{t('下载 App','Download app')}</button>
       </nav>
     </div></header>
     <main>
@@ -141,7 +145,7 @@ function Showcase() {
             <div className="halo" aria-hidden="true"><i/><i/></div>
             <div className="device">
               <iframe ref={frame} key={revision} title={t('SyCare 可操作的手机演示','Interactive SyCare demo in Mandarin')}
-                src={trialUrl+'?showcase=1'} />
+                src={previewUrl} />
             </div>
             <div className="under">
               <span><i/>{t('可直接操作 · 模拟数据','Live demo · Sample data')}</span>
@@ -158,9 +162,9 @@ function Showcase() {
         <div className="fine">{t('仅供作品演示，请勿输入真实健康信息。操作记录在刷新后清除。语音识别可能使用浏览器的联网服务。','Please use fictional details. Refreshing clears the demo. Browser speech recognition may use online services.')}</div>
       </section>
     </main>
-    <footer className="wrap"><a href={en ? 'https://myoung.ai/#project/care' : 'https://myoung.ai/?lang=zh#project/care'} target="_blank" rel="noopener">Myoung.ai <ArrowUpRight size={16}/></a>
-      <a href={trialUrl} target="_blank" rel="noopener">{t('全屏体验','Full demo')}<ArrowUpRight size={16}/></a>
-      <a href={import.meta.env.BASE_URL}>{t('家庭账号登录','Family sign-in')}<ArrowUpRight size={16}/></a>
+    <footer className="wrap"><a href={en ? 'https://myoung.ai/#works' : 'https://myoung.ai/?lang=zh#works'} target="_blank" rel="noopener">Myoung.ai <ArrowUpRight size={16}/></a>
+      <a href={previewUrl} target="_blank" rel="noopener">{t('全屏体验','Full demo')}<ArrowUpRight size={16}/></a>
+      <a href={appBase.href}>{t('家庭账号登录','Family sign-in')}<ArrowUpRight size={16}/></a>
     </footer>
     {install && <Install t={t} close={()=>setInstall(false)}/>}
   </>

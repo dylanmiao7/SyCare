@@ -4,9 +4,11 @@
 
 ## 作品展示
 
-[英文展示页](https://sycare.pages.dev/showcase/) · [中文展示页](https://sycare.pages.dev/showcase/?lang=zh) · [手机内测版](https://sycare.pages.dev/trial/)
+[英文展示页](https://sycare-web.pages.dev/) · [中文展示页](https://sycare-web.pages.dev/?lang=zh) · [手机内测版](https://sycare.pages.dev/trial/)
 
 老师可以直接在展示页操作中文 App。选「和小安聊聊」，点击示例句，确认保存 7.5 小时，再到照护模式的「每天的记录」核对。展示页使用临时模拟档案，重置或刷新即清空。手机安装入口指向独立的内测版，记录保存在本机。
+
+展示站单独发布到 Cloudflare Pages 项目 `sycare-web`，避免已安装的 SyCare 接管网页链接。在 `web` 目录运行 `npm run build:website`，再从仓库根目录运行 `npx wrangler@4 pages deploy web/dist/website --project-name=sycare-web --branch=main`。App 仍由原有发布流程更新。主站与文书应链接展示站，下载按钮和二维码指向手机内测版。
 
 ## 从这里开始
 

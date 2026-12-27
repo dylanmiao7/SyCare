@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "build:website": "node server/build-website.js",
     "preview": "vite preview",
     "db:import": "node server/import.js",
     "test": "node --test server/api.test.js server/family.test.js src/lib/voice.test.js",
