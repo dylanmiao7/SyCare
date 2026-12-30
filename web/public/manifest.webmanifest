@@ -2,8 +2,8 @@
   "name": "SyCare 长辈健康小助手",
   "short_name": "SyCare",
   "lang": "zh-CN",
-  "start_url": ".",
-  "scope": ".",
+  "start_url": "/app/",
+  "scope": "/app/",
   "display": "standalone",
   "background_color": "#f4f6fc",
   "theme_color": "#eef3ff",
@@ -23,5 +23,6 @@
       "sizes": "any",
       "type": "image/svg+xml"
     }
-  ]
+  ],
+  "id": "/"
 }

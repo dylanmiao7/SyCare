@@ -6,11 +6,9 @@ import morning from './morning.webp'
 import ProjectStory from './ProjectStory'
 import './showcase.css'
 
-const standaloneSite = import.meta.env.MODE === 'website'
-const localBase = new URL(import.meta.env.BASE_URL, location.origin)
-const appBase = new URL('https://sycare.pages.dev/')
-const previewUrl = new URL('trial/?showcase=1', localBase).href
-const project = new URL(standaloneSite ? './' : 'showcase/', localBase)
+const project = new URL('/', location.origin)
+const appBase = new URL('/app/', project)
+const previewUrl = new URL('/embedded/', project).href
 const views = ['today','chat','history']
 const initial = new URLSearchParams(location.search)
 
@@ -26,7 +24,7 @@ function Install({ t, close }) {
       <button className="close" aria-label={t('关闭','Close')} onClick={close}><X/></button>
       <h2 id="install-heading">{t('安装 SyCare 网页 App','Install the SyCare web app')}</h2>
       <QRCodeSVG value={appBase.href} size={148} marginSize={3} level="M" fgColor="#14254b" title={t('扫码打开 SyCare 登录页','Scan to open SyCare sign-in')}/>
-      <a className="primary" href={appBase.href} target="_blank" rel="noopener">{t('打开 SyCare','Open SyCare')}<ArrowUpRight size={18}/></a>
+      <a className="primary" href={appBase.href}>{t('打开 SyCare','Open SyCare')}<ArrowUpRight size={18}/></a>
       <p>{t('电脑上扫码，或在手机上点上方按钮。','Scan the code or open SyCare on your phone.')}</p>
       <p><b>iPhone</b>　{t('用 Safari 打开，点「共享」→「添加到主屏幕」。若出现「作为网页 App 打开」，请开启后点「添加」。','In Safari, choose Share → Add to Home Screen. Enable Open as Web App if shown, then tap Add.')}</p>
       <p><b>Android</b>　{t('在 Chrome 菜单里选「添加到主屏幕」或「安装应用」。','In Chrome, open the menu and select Add to Home screen or Install app.')}</p>
@@ -52,6 +50,7 @@ function Showcase() {
   useEffect(() => {
     document.documentElement.lang = en ? 'en' : 'zh-CN'
     document.title = en ? 'SyCare · Daily check-ins for older adults | SIYA' : 'SyCare · 每日报平安 | SIYA'
+    if (/^#(activate|join|bind)=/.test(location.hash)) return
     if (en) project.searchParams.delete('lang')
     else project.searchParams.set('lang','zh')
     history.replaceState(null,'',project.href + location.hash)
@@ -156,7 +155,7 @@ function Showcase() {
             <div className="halo" aria-hidden="true"/>
             <div className="device">
               <iframe ref={frame} key={revision} title={t('SyCare 可操作的手机演示','Interactive SyCare demo in Mandarin')}
-                src={previewUrl} />
+                src={previewUrl} referrerPolicy="no-referrer" />
             </div>
             <div className="under">
               <span><i/>{t('可直接操作 · 模拟数据','Live demo · Sample data')}</span>
@@ -168,7 +167,7 @@ function Showcase() {
       <ProjectStory t={t}/>
     </main>
     <footer className="wrap">
-      <a href={previewUrl} target="_blank" rel="noopener">{t('全屏体验','Full demo')}<ArrowUpRight size={16}/></a>
+      <a href="#demo">{t('体验应用','Try the demo')}<ArrowDown size={16}/></a>
       <a href={appBase.href}>{t('登录 App','App sign-in')}<ArrowUpRight size={16}/></a>
     </footer>
     {install && <Install t={t} close={()=>setInstall(false)}/>}

@@ -5,36 +5,20 @@ import { familyApi } from './server/family.js'
 import { readSeed } from './server/seed.js'
 
 export default defineConfig(({ mode, command }) => {
-  const env = loadEnv(mode, process.cwd(), ['DATABASE_URL', 'DEEPSEEK_API_KEY', 'BASE_PATH'])
-  const base = mode === 'website' ? '/' : env.BASE_PATH || (process.env.CF_PAGES === '1' ? '/' : '/SyCare/')
-  // GitHub Pages 只有静态文件。Cloudflare Pages 将 /api/sycare 转发到 Neon。
+  const env = loadEnv(mode, process.cwd(), ['DATABASE_URL'])
   const website = mode === 'website'
-  const local = website || (command === 'serve' && !env.DATABASE_URL)
-  const staticMirror = command === 'build' && !website && base !== '/'
+  const dev = command === 'serve'
+  const local = website || (dev && !env.DATABASE_URL)
   return {
-    base,
-    build: { rollupOptions: { input: mode === 'website' ? ['trial/index.html', 'showcase/index.html'] : ['index.html', 'trial/index.html', 'showcase/index.html'] } },
+    base: '/',
+    build: { rollupOptions: { input: website ? ['index.html', 'embedded/index.html'] : 'app/index.html' } },
     define: { __LOCAL_DEMO__: JSON.stringify(local) },
     plugins: [react(), {
       name: 'sycare-data',
-      // Old portfolio links open the separate public website. Static mirrors
-      // cannot serve authenticated requests, so send app links to Cloudflare.
-      transformIndexHtml: {
-        order: 'pre',
-        handler(html, { path }) {
-          if (local) return html
-          const portfolio = path.endsWith('/showcase/index.html')
-          if (!portfolio && !staticMirror) return html
-          const target = portfolio ? 'https://sycare-web.pages.dev/' : 'https://sycare.pages.dev/'
-          return `<!doctype html><html><head><meta charset="utf-8"><title>SyCare</title>
-            <script>location.replace('${target}' + location.search + location.hash)</script>
-            </head><body><a href="${target}">SyCare</a></body></html>`
-        },
-      },
       resolveId(id) { if (id === 'virtual:demo') return '\0virtual:demo' },
       load(id) {
         if (id !== '\0virtual:demo') return
-        if (!local) return 'export default null'
+        if (!local && !dev) return 'export default null'
         const seed = readSeed()
         const first = seed.patients[0].patient_id
         const demo = Object.fromEntries(Object.entries(seed).map(([key, rows]) =>

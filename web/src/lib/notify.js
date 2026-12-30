@@ -3,7 +3,8 @@ import { trial } from './trial'
 // 现在的做法：网页开着（哪怕在后台）时，由网页按规则判断，再通过 service worker 弹出通知。
 // 网页完全关掉后还要提醒，需要服务器定时检查再推送（Web Push），是下一步。
 
-const SW_URL = `${import.meta.env.BASE_URL}sw.js`
+const SW_URL = '/sw.js'
+const APP_SCOPE = '/app/'
 
 export function isStandalone() {
   return window.matchMedia?.('(display-mode: standalone)').matches || window.navigator.standalone === true
@@ -25,7 +26,11 @@ export function notificationStatus() {
 export async function registerServiceWorker() {
   if (!('serviceWorker' in navigator)) return null
   try {
-    return await navigator.serviceWorker.register(SW_URL)
+    const worker = await navigator.serviceWorker.register(SW_URL, { scope: APP_SCOPE })
+    // Retire the former root registration only once the new one exists.
+    const previous = await navigator.serviceWorker.getRegistration('/')
+    if (previous?.active?.scriptURL === location.origin + SW_URL) await previous.unregister()
+    return worker
   } catch (error) {
     console.warn('提醒服务没有启动：', error.message)
     return null
@@ -43,7 +48,8 @@ export async function requestNotifications() {
 // 等 service worker 真正启动好。刚注册时还没启动，直接发通知会失败
 async function readyRegistration() {
   if (!('serviceWorker' in navigator)) return null
-  if (!(await navigator.serviceWorker.getRegistration(SW_URL))) await registerServiceWorker()
+  const current = await navigator.serviceWorker.getRegistration(APP_SCOPE)
+  if (current?.scope !== location.origin + APP_SCOPE) await registerServiceWorker()
   const timeout = new Promise((resolve) => setTimeout(() => resolve(null), 4000))
   return Promise.race([navigator.serviceWorker.ready, timeout])
 }

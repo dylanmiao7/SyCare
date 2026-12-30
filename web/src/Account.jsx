@@ -5,10 +5,11 @@ import App from './App'
 import AssistantAvatar from './elder/AssistantAvatar'
 import Portrait from './elder/Portrait'
 import { request } from './lib/api'
+import { trial } from './lib/trial'
 import { loadSettings, flushSettings } from './lib/localStore'
 import './account.css'
 
-const link = new URLSearchParams(__LOCAL_DEMO__ ? '' : location.hash.slice(1))
+const link = new URLSearchParams(trial ? '' : location.hash.slice(1))
 const incoming = link.get('bind') || link.get('join') || ''
 const activation = link.get('activate') || ''
 if (incoming || activation) history.replaceState(null, '', location.pathname)
@@ -27,7 +28,7 @@ const titles = {
 }
 const roles = { owner: '建档人', family: '家属', elder: '长辈' }
 const channel =
-  !__LOCAL_DEMO__ && 'BroadcastChannel' in window ? new BroadcastChannel('sycare-account') : null
+  !trial && 'BroadcastChannel' in window ? new BroadcastChannel('sycare-account') : null
 const call = (action, details) => request(action, undefined, details)
 
 export default function Account() {

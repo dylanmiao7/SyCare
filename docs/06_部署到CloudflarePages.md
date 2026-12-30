@@ -1,29 +1,20 @@
 # SyCare 部署与验收
 
-[正式演示站](https://sycare.pages.dev) 使用 Cloudflare Pages。React 只向同域的 `/api/sycare` 发送 JSON，Cloudflare [转发函数](../web/functions/api/sycare.js) 把请求交给 Neon [sycare 函数](../web/server/neon.js)。数据库连接由 Neon 在运行时提供。
+[作品官网](https://sycare.pages.dev/)和[正式 App](https://sycare.pages.dev/app/)同属 Cloudflare Pages 项目 `sycare`。对外分享根地址。手机用户点 Download app，再点 Open SyCare，进入 `/app/` 后添加到主屏幕。安装清单保留原应用标识，启动地址和范围均为 `/app/`。
 
 ## 更新前端
 
-Cloudflare Pages 项目 `sycare` 已关联仓库。生产分支是 `main`，根目录为 `web`，构建命令为 `npm run build`，输出目录为 `dist`。网站路径用 `BASE_PATH=/`，Node.js 可用 22 或 24。无需配置数据库连接或 Supabase 变量。
+推送到生产分支 `main` 会触发 Cloudflare 自动构建。项目根目录为 `web`，构建命令为 `npm run build`，输出目录为 `dist`。构建使用 Node.js 22 或 24。官网及内嵌演示与正式 App 分别编译，只有演示使用临时模拟档案。无需在 Cloudflare 设置数据库密钥。
 
-推送到 `main` 后查看 Cloudflare Pages 构建状态。仅正式域名能向共享库发送请求，预览域名不会写入正式库。更换域名时同步更新转发函数和 Neon 函数里的来源检查，再分别部署。GitHub Pages 保持静态演示模式。
+旧项目 `sycare-web` 只负责将已发出的链接和二维码重定向到新官网。仅在更改旧域名跳转规则时，从仓库根目录运行 `npx wrangler@4 pages deploy web/legacy-site --project-name=sycare-web --branch=main`。GitHub Pages 也只提供跳转，使用 `npm run build:mirror`。
 
-## 更新后端
+## 正式接口
 
-Neon 项目为 `SyCare`，分支为 `main`，数据库为 `neondb`。首次初始化其他开发库时，在 `web/.env.local` 设置开发库的 `DATABASE_URL`，进入 `web` 运行 `npm ci` 和 `npm run db:import`。脚本从三个 CSV 导入模拟资料，遇到已有主键会跳过。现有演示库无需重新导入。
-
-更新 `web/server/` 中的接口代码后，先运行 `npm test`。确认 Neon CLI 已登录并指向 SyCare 的目标分支，在 `web` 下单独部署函数。
-
-```sh
-neon functions deploy sycare --src server/neon.js
-```
-
-发布前端不会自动更新 Neon 函数。新建 Neon 项目时需要把新函数的调用网址同步到转发函数。数据库结构见 [schema.sql](../web/server/schema.sql)。
+[Cloudflare 转发函数](../web/functions/api/sycare.js)接收同域的 `POST /api/sycare` 并转交 Neon 的 [family 函数](../web/server/family-neon.js)。正式域名的来源检查和会话保持不变。预览域名不会写入正式库。数据库结构见 [family.sql](../web/server/family.sql)。前端发布不会更新函数或数据库。
 
 ## 验收
 
-1. 打开正式站，检查长辈列表，切换档案后确认记录随之变化。
-2. 在浏览器网络面板确认 `POST /api/sycare` 返回 200 和 JSON。返回 HTML 时检查 Pages 根目录和 `functions/` 是否一起发布。返回 403 时检查网址是否为正式域名。
-3. 用模拟档案填写记录，刷新后确认仍可读取。照片原图、用药打卡和照护设置仍只存在当前浏览器。
-
-公开课堂演示没有登录，来源检查不能验证用户身份。请勿填写真实姓名、联系方式或医疗资料。
+1. 在浏览器打开根地址，检查默认英文及 CN 切换。操作内嵌手机并重置，确认没有请求正式 API。
+2. 在电脑检查下载二维码，在手机点安装入口。两者都应到达 `/app/`。登录页不应带有模拟数据，桌面图标应直接打开 App。
+3. 检查旧官网与中文链接、旧版桌面图标和激活卡。核对旧卡路径时用虚构的片段 `/#activate=EXAMPLE`，确认进入注册页即可，无需提交。
+4. 用隔离的开发库测试建档和保存，勿在公开演示或调研中填写真实姓名、联系方式或医疗资料。

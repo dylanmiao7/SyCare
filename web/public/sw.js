@@ -10,14 +10,15 @@ self.addEventListener('push', (event) => {
   event.waitUntil(self.registration.showNotification(data.title || '小安提醒', {
     body: data.body || '',
     tag: data.key || 'sycare',
-    icon: 'icon-192.png?v=caregiver1',
+    icon: '/icon-192.png?v=caregiver1',
     data: { key: data.key },
   }))
 })
 
 self.addEventListener('notificationclick', (event) => {
   event.notification.close()
-  const scope = self.registration.scope
+  // This script also updates installations that had the old root scope.
+  const scope = new URL('/app/', self.location.origin).href
   event.waitUntil((async () => {
     const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true })
     const open = windows.find((client) => client.url.startsWith(scope))

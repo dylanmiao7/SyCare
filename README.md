@@ -4,11 +4,11 @@
 
 ## 作品展示
 
-[英文展示页](https://sycare-web.pages.dev/) · [中文展示页](https://sycare-web.pages.dev/?lang=zh) · [手机应用](https://sycare.pages.dev/)
+[英文展示页](https://sycare.pages.dev/) · [中文展示页](https://sycare.pages.dev/?lang=zh) · [手机应用](https://sycare.pages.dev/app/)
 
 老师可在展示页点 Try the demo，点手机里的「我平安」，在「我的记录」核对时间。也可选「和小安聊聊」，点击示例句，确认保存 7.5 小时。展示页使用临时模拟档案，重置或刷新即清空。手机安装入口指向受邀登录的正式应用。
 
-展示站单独发布到 Cloudflare Pages 项目 `sycare-web`，避免已安装的 SyCare 接管网页链接。在 `web` 目录运行 `npm run build:website`，再从仓库根目录运行 `npx wrangler@4 pages deploy web/dist/website --project-name=sycare-web --branch=main`。App 仍由原有发布流程更新。主站与文书应链接展示站，下载按钮和二维码指向正式应用。
+官网和正式 App 随 Cloudflare Pages 项目 `sycare` 一起发布。在 `web` 目录运行 `npm run build`，两次编译分别生成展示内容和正式应用。作品集使用根地址，安装使用 `/app/`。旧域名只保留跳转，详见[部署说明](docs/06_部署到CloudflarePages.md)。
 
 ## 从这里开始
 
@@ -24,7 +24,7 @@
 
 ## 家庭账号与本地开发
 
-[正式版](https://sycare.pages.dev/)由 Cloudflare Pages 托管，使用同域 `/api/sycare` 和 Neon 的 `family` 函数。预发布期间，通过各自的一次性激活卡自选账号名和密码。首次激活后直接填写长辈资料。请保存好密码，目前没有自助找回功能。试运行期间请只用虚构资料。数据库位于新加坡，真实健康资料上线前需要完成数据保护和合规评估。
+[正式版](https://sycare.pages.dev/app/)由 Cloudflare Pages 托管，使用同域 `/api/sycare` 和 Neon 的 `family` 函数。预发布期间，通过各自的一次性激活卡自选账号名和密码。首次激活后直接填写长辈资料。请保存好密码，目前没有自助找回功能。试运行期间请只用虚构资料。数据库位于新加坡，真实健康资料上线前需要完成数据保护和合规评估。
 
 - 登录后只有一份档案会直接进入「今天」。同一账号的照护设置保留在「我的记录」中的「照护模式」。这台手机保留当前账号权限，交给他人时请注意此账号可见的其他资料。
 - 点首页的时钟可修改每天的约定时间，默认 09:00，按设备当地时间计算。报平安记录使用已有的 measurements 表，item_key 为 daily_safe，value_text 为时分。记录健康数据不会替代报平安。
@@ -46,13 +46,13 @@
 
 ## 手机上使用
 
-用 Safari 或 Chrome 打开 [SyCare](https://sycare.pages.dev/)，添加到主屏幕后从桌面图标打开。点「用激活码注册」，用自己的激活卡设置账号和密码。保存长辈档案后直接进入首页，以后使用账号密码登录。长辈无需另输邀请码。
+用 Safari 或 Chrome 在[官网](https://sycare.pages.dev/)点「下载 App」，打开 [SyCare](https://sycare.pages.dev/app/)，添加到主屏幕后从桌面图标打开。点「用激活码注册」，用自己的激活卡设置账号和密码。保存长辈档案后直接进入首页，以后使用账号密码登录。长辈无需另输邀请码。
 
 原有 `/trial/` 快捷方式也进入登录流程。旧的本机模拟记录不会上传或合并到家庭账号。如果系统仍保留旧图标名，可从正式地址重新添加到主屏幕。
 
 ## 课堂演示
 
-面向访客的演示使用[作品网站](https://sycare-web.pages.dev/?lang=zh)里的手机，结束后点“重置演示”。不要向访客提供自己的登录密码或注册激活卡。模拟演示仅输入虚构资料。需要离线展示时在 `web/` 运行 `npm run preview:offline` 生成 `output/SyCare.html`。
+面向访客的演示使用[作品网站](https://sycare.pages.dev/?lang=zh)里的手机，结束后点“重置演示”。不要向访客提供自己的登录密码或注册激活卡。模拟演示仅输入虚构资料。需要离线展示时在 `web/` 运行 `npm run preview:offline` 生成 `output/SyCare.html`。
 
 照护模式从“我的记录”进入。点图表日期查看当次血压，点“每天的记录”展开详情。复诊、病历夹和问答在“复诊病历”内分开查看。用药、记录项目和提醒在“设置”中分别打开。
 

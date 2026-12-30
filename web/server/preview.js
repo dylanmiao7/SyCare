@@ -27,7 +27,7 @@ const { output } = await build({
 const script = output.find(entry => entry.type === 'chunk').code
 const css = output.find(entry => entry.fileName.endsWith('.css')).source
 const icon = readFileSync('public/icon-192.png').toString('base64')
-const html = readFileSync('trial/index.html', 'utf8')
+const html = readFileSync('embedded/index.html', 'utf8')
   .replace(/.*<link .*\n/g, '')
   .replace('</head>', () => `<link rel="icon" href="data:image/png;base64,${icon}"><style>` + css + '</style></head>')
   .replace(/<script .*?<\/script>/, () =>
